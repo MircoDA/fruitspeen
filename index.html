@@ -1,0 +1,2493 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Frutta Boom: Stagioni Infinite</title>
+    <style>
+        /* =========================================================================
+           STILI GLOBALI E VARIABILI STAGIONALI DINAMICHE (ZERO DIPENDENZE ESTERNE)
+           ========================================================================= */
+        :root {
+            --bg-1: #ffe8f0;
+            --bg-2: #d8f5e5;
+            --panel-bg: rgba(255, 255, 255, 0.86);
+            --panel-border: #f3b5c8;
+            --arena-border: #e58ca8;
+            --arena-bg-top: rgba(255, 255, 255, 0.72);
+            --arena-bg-bot: rgba(255, 245, 249, 0.90);
+            --text-main: #4a2335;
+            --text-muted: #845468;
+            --accent: #ec4899;
+            --accent-dark: #be185d;
+            --badge-bg: #fce7f3;
+            --shadow-color: rgba(136, 42, 82, 0.16);
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            -webkit-tap-highlight-color: transparent;
+            user-select: none;
+            -webkit-user-select: none;
+        }
+
+        html, body {
+            width: 100%;
+            height: 100%;
+            overflow: hidden;
+            font-family: 'Nunito', 'Quicksand', 'Segoe UI Rounded', 'Trebuchet MS', system-ui, -apple-system, sans-serif;
+            color: var(--text-main);
+            background: linear-gradient(145deg, var(--bg-1) 0%, var(--bg-2) 100%);
+            transition: background 0.8s ease;
+        }
+
+        /* Canvas sfondo particelle stagionali */
+        #bgCanvas {
+            position: fixed;
+            inset: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: 0;
+        }
+
+        /* Wrapper principale responsive senza scroll */
+        .app-shell {
+            position: relative;
+            z-index: 1;
+            width: 100%;
+            height: 100dvh;
+            max-width: 1120px;
+            margin: 0 auto;
+            padding: 10px 12px;
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+
+        /* Intestazione compatta */
+        .top-bar {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+            flex-shrink: 0;
+        }
+
+        .brand {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            min-width: 0;
+        }
+
+        .brand-icon {
+            width: 38px;
+            height: 38px;
+            border-radius: 12px;
+            background: linear-gradient(135deg, var(--accent), var(--accent-dark));
+            color: #fff;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 20px;
+            box-shadow: 0 4px 10px var(--shadow-color);
+            flex-shrink: 0;
+        }
+
+        .brand-text h1 {
+            font-size: clamp(16px, 2.4vw, 22px);
+            font-weight: 800;
+            line-height: 1.05;
+            letter-spacing: -0.02em;
+            white-space: nowrap;
+        }
+
+        .season-pill {
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+            margin-top: 2px;
+            padding: 2px 9px;
+            border-radius: 999px;
+            background: var(--badge-bg);
+            border: 1.5px solid var(--panel-border);
+            font-size: 11px;
+            font-weight: 700;
+            color: var(--text-main);
+        }
+
+        .top-actions {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            flex-shrink: 0;
+        }
+
+        /* Pulsanti stile gioco */
+        .btn {
+            border: none;
+            border-radius: 12px;
+            padding: 7px 12px;
+            font-family: inherit;
+            font-size: 13px;
+            font-weight: 800;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 5px;
+            transition: transform 0.1s ease, filter 0.15s ease, box-shadow 0.1s ease;
+        }
+
+        .btn:hover { filter: brightness(1.05); }
+        .btn:active { transform: translateY(2px); }
+
+        .btn-primary {
+            background: linear-gradient(180deg, var(--accent) 0%, var(--accent-dark) 100%);
+            color: #fff;
+            box-shadow: 0 3px 0 rgba(0, 0, 0, 0.22), 0 5px 12px var(--shadow-color);
+        }
+
+        .btn-secondary {
+            background: var(--panel-bg);
+            color: var(--text-main);
+            border: 2px solid var(--panel-border);
+            box-shadow: 0 3px 0 var(--panel-border);
+        }
+
+        /* Area principale: griglia adattiva desktop / mobile */
+        .main-grid {
+            flex: 1;
+            min-height: 0;
+            display: grid;
+            grid-template-columns: 230px minmax(260px, 1fr) 230px;
+            gap: 12px;
+            align-items: stretch;
+        }
+
+        /* Pannelli laterali */
+        .panel {
+            background: var(--panel-bg);
+            border: 2.5px solid var(--panel-border);
+            border-radius: 18px;
+            box-shadow: 0 8px 20px var(--shadow-color);
+            backdrop-filter: blur(8px);
+            padding: 12px;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+
+        .side-col {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            min-height: 0;
+        }
+
+        .stat-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 8px;
+        }
+
+        .stat-box {
+            background: rgba(255, 255, 255, 0.65);
+            border: 1.5px solid var(--panel-border);
+            border-radius: 12px;
+            padding: 7px 9px;
+            text-align: center;
+        }
+
+        .stat-box.wide {
+            grid-column: span 2;
+        }
+
+        .stat-label {
+            font-size: 10px;
+            font-weight: 800;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+            color: var(--text-muted);
+            display: block;
+        }
+
+        .stat-value {
+            font-size: 19px;
+            font-weight: 900;
+            color: var(--text-main);
+            line-height: 1.15;
+        }
+
+        .stat-value.highlight {
+            color: var(--accent-dark);
+        }
+
+        /* Prossimo frutto */
+        .next-box {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: 4px;
+        }
+
+        .next-canvas-wrap {
+            width: 72px;
+            height: 72px;
+            border-radius: 16px;
+            background: rgba(255, 255, 255, 0.72);
+            border: 2px solid var(--panel-border);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        #nextFruitCanvas {
+            width: 64px;
+            height: 64px;
+            display: block;
+        }
+
+        .next-name {
+            font-size: 13px;
+            font-weight: 800;
+            color: var(--text-main);
+        }
+
+        /* Contenitore Arena Centrale */
+        .arena-col {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            min-height: 0;
+            min-width: 0;
+            position: relative;
+        }
+
+        .arena-frame {
+            position: relative;
+            height: 100%;
+            max-height: 100%;
+            aspect-ratio: 420 / 600;
+            max-width: 100%;
+            background: linear-gradient(180deg, var(--arena-bg-top) 0%, var(--arena-bg-bot) 100%);
+            border: 5px solid var(--arena-border);
+            border-top: 3px dashed var(--arena-border);
+            border-radius: 6px 6px 24px 24px;
+            box-shadow: 0 14px 32px var(--shadow-color), inset 0 0 24px rgba(255, 255, 255, 0.75);
+            overflow: hidden;
+            transition: border-color 0.4s ease, box-shadow 0.4s ease;
+        }
+
+        .arena-frame.danger-pulse {
+            border-color: #ef4444 !important;
+            box-shadow: 0 0 0 4px rgba(239, 68, 68, 0.3), inset 0 0 36px rgba(239, 68, 68, 0.35);
+        }
+
+        #gameCanvas {
+            width: 100%;
+            height: 100%;
+            display: block;
+            touch-action: none;
+            cursor: crosshair;
+        }
+
+        /* Avviso pericolo */
+        .danger-banner {
+            position: absolute;
+            top: 8px;
+            left: 50%;
+            transform: translateX(-50%);
+            z-index: 15;
+            background: #ef4444;
+            color: #fff;
+            font-size: 12px;
+            font-weight: 800;
+            padding: 4px 12px;
+            border-radius: 999px;
+            box-shadow: 0 4px 12px rgba(239, 68, 68, 0.45);
+            white-space: nowrap;
+            display: none;
+            animation: bounceTiny 0.55s infinite alternate;
+        }
+
+        .danger-banner.show { display: block; }
+
+        @keyframes bounceTiny {
+            from { transform: translate(-50%, 0); }
+            to { transform: translate(-50%, -4px); }
+        }
+
+        /* Barra evoluzione compatta (destra su desktop, sotto su mobile) */
+        .evo-title {
+            font-size: 13px;
+            font-weight: 800;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+
+        .evo-list {
+            display: grid;
+            grid-template-columns: 1fr;
+            gap: 5px;
+            overflow-y: auto;
+            padding-right: 2px;
+            flex: 1;
+        }
+
+        .evo-item {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            background: rgba(255, 255, 255, 0.62);
+            border: 1.5px solid var(--panel-border);
+            border-radius: 10px;
+            padding: 4px 7px;
+        }
+
+        .evo-item canvas {
+            width: 26px;
+            height: 26px;
+            flex-shrink: 0;
+        }
+
+        .evo-info {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            width: 100%;
+            font-size: 12px;
+            font-weight: 700;
+        }
+
+        .evo-val {
+            font-size: 11px;
+            font-weight: 800;
+            color: var(--accent-dark);
+            background: var(--badge-bg);
+            padding: 1px 6px;
+            border-radius: 999px;
+        }
+
+        .tip-box {
+            font-size: 11px;
+            line-height: 1.35;
+            color: var(--text-muted);
+            background: rgba(255, 255, 255, 0.55);
+            border-radius: 10px;
+            padding: 7px 9px;
+            border: 1px dashed var(--panel-border);
+        }
+
+        /* Overlay Modali (Livello Completato / Game Over) */
+        .overlay {
+            position: absolute;
+            inset: 0;
+            z-index: 25;
+            background: rgba(20, 14, 28, 0.62);
+            backdrop-filter: blur(5px);
+            display: none;
+            align-items: center;
+            justify-content: center;
+            padding: 16px;
+        }
+
+        .overlay.show { display: flex; }
+
+        .modal-card {
+            width: 100%;
+            max-width: 320px;
+            background: #fff;
+            border: 4px solid var(--arena-border);
+            border-radius: 24px;
+            padding: 20px 18px;
+            text-align: center;
+            box-shadow: 0 18px 40px rgba(0, 0, 0, 0.35);
+            animation: popIn 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+        }
+
+        @keyframes popIn {
+            from { transform: scale(0.82); opacity: 0; }
+            to { transform: scale(1); opacity: 1; }
+        }
+
+        .modal-emoji { font-size: 44px; line-height: 1; margin-bottom: 6px; }
+        .modal-title { font-size: 24px; font-weight: 900; color: var(--text-main); margin-bottom: 4px; }
+        .modal-sub { font-size: 13px; color: var(--text-muted); margin-bottom: 14px; }
+
+        .modal-stats {
+            background: var(--badge-bg);
+            border: 2px solid var(--panel-border);
+            border-radius: 16px;
+            padding: 10px;
+            margin-bottom: 16px;
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 8px;
+        }
+
+        .modal-stat-item span { display: block; }
+        .modal-stat-label { font-size: 10px; font-weight: 800; text-transform: uppercase; color: var(--text-muted); }
+        .modal-stat-val { font-size: 18px; font-weight: 900; color: var(--accent-dark); }
+
+        .record-tag {
+            display: none;
+            grid-column: span 2;
+            background: #facc15;
+            color: #422006;
+            font-size: 11px;
+            font-weight: 900;
+            padding: 3px 10px;
+            border-radius: 999px;
+            margin: 2px auto 0;
+        }
+        .record-tag.show { display: inline-block; }
+
+        .modal-btn {
+            width: 100%;
+            padding: 12px;
+            font-size: 16px;
+            border-radius: 14px;
+        }
+
+        /* HUD compatto mobile */
+        .mobile-hud {
+            display: none;
+            gap: 6px;
+            align-items: center;
+            justify-content: space-between;
+            flex-shrink: 0;
+        }
+
+        .mobile-pill {
+            background: var(--panel-bg);
+            border: 2px solid var(--panel-border);
+            border-radius: 12px;
+            padding: 4px 8px;
+            text-align: center;
+            flex: 1;
+        }
+
+        .mobile-pill .stat-label { font-size: 9px; }
+        .mobile-pill .stat-value { font-size: 14px; }
+
+        .mobile-next {
+            display: flex;
+            align-items: center;
+            gap: 5px;
+            background: var(--panel-bg);
+            border: 2px solid var(--panel-border);
+            border-radius: 12px;
+            padding: 3px 8px;
+            flex-shrink: 0;
+        }
+
+        #mobileNextCanvas {
+            width: 30px;
+            height: 30px;
+            display: block;
+        }
+
+        /* Barra evoluzione orizzontale compatta per mobile */
+        .mobile-evo-bar {
+            display: none;
+            flex-shrink: 0;
+            background: var(--panel-bg);
+            border: 2px solid var(--panel-border);
+            border-radius: 12px;
+            padding: 4px 6px;
+            gap: 4px;
+            align-items: center;
+            justify-content: space-between;
+            overflow-x: auto;
+        }
+
+        .mobile-evo-chip {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            flex-shrink: 0;
+        }
+
+        .mobile-evo-chip canvas {
+            width: 22px;
+            height: 22px;
+        }
+
+        .mobile-evo-chip span {
+            font-size: 8px;
+            font-weight: 800;
+            color: var(--text-muted);
+        }
+
+        /* Responsive Breakpoints */
+        @media (max-width: 900px) {
+            .app-shell {
+                padding: 6px 8px;
+                gap: 6px;
+            }
+            .main-grid {
+                grid-template-columns: 1fr;
+            }
+            .side-col {
+                display: none;
+            }
+            .mobile-hud {
+                display: flex;
+            }
+            .mobile-evo-bar {
+                display: flex;
+            }
+            .btn-text-hide {
+                display: none;
+            }
+        }
+    </style>
+</head>
+<body>
+    <!-- Canvas particelle ambientali stagionali -->
+    <canvas id="bgCanvas"></canvas>
+
+    <div class="app-shell">
+        <!-- Intestazione -->
+        <header class="top-bar">
+            <div class="brand">
+                <div class="brand-icon" id="brandIcon">🌸</div>
+                <div class="brand-text">
+                    <h1>Frutta Boom: Stagioni Infinite</h1>
+                    <div class="season-pill" id="seasonBadge">🌸 Primavera • Livello 1</div>
+                </div>
+            </div>
+            <div class="top-actions">
+                <button class="btn btn-secondary" id="shakeBtn" title="Scuoti i frutti (o agita il telefono)">
+                    <span>📳</span>
+                    <span class="btn-text-hide" id="shakeText">Scuoti</span>
+                </button>
+                <button class="btn btn-secondary" id="soundBtn" title="Attiva o disattiva audio">
+                    <span id="soundIcon">🔊</span>
+                    <span class="btn-text-hide" id="soundText">Audio ON</span>
+                </button>
+                <button class="btn btn-secondary" id="testLevelBtn" title="Passa al livello successivo (Test)">
+                    <span>⏭️</span>
+                    <span class="btn-text-hide">Lv+</span>
+                </button>
+                <button class="btn btn-primary" id="restartBtn" title="Ricomincia dal Livello 1">
+                    <span>🔄</span>
+                    <span class="btn-text-hide">Nuova Partita</span>
+                </button>
+            </div>
+        </header>
+
+        <!-- HUD Compatto Mobile -->
+        <div class="mobile-hud">
+            <div class="mobile-pill">
+                <span class="stat-label">Livello</span>
+                <span class="stat-value" id="mLevel">1</span>
+            </div>
+            <div class="mobile-pill">
+                <span class="stat-label">Rimasti</span>
+                <span class="stat-value highlight" id="mLocks">🔒 0</span>
+            </div>
+            <div class="mobile-pill">
+                <span class="stat-label">Punti</span>
+                <span class="stat-value" id="mScore">0</span>
+            </div>
+            <div class="mobile-next">
+                <span class="stat-label" style="font-size:9px;">PROX</span>
+                <canvas id="mobileNextCanvas" width="44" height="44"></canvas>
+            </div>
+        </div>
+
+        <!-- Griglia Principale -->
+        <main class="main-grid">
+            <!-- Colonna Sinistra (Desktop) -->
+            <aside class="side-col">
+                <div class="panel">
+                    <div class="stat-grid">
+                        <div class="stat-box">
+                            <span class="stat-label">Livello</span>
+                            <span class="stat-value" id="dLevel">1</span>
+                        </div>
+                        <div class="stat-box">
+                            <span class="stat-label">Rimasti</span>
+                            <span class="stat-value highlight" id="dLocks">🔒 0</span>
+                        </div>
+                        <div class="stat-box wide">
+                            <span class="stat-label">Punteggio</span>
+                            <span class="stat-value" id="dScore">0</span>
+                        </div>
+                        <div class="stat-box">
+                            <span class="stat-label">🏆 Max Pt</span>
+                            <span class="stat-value" id="dBestScore" style="font-size:15px;">0</span>
+                        </div>
+                        <div class="stat-box">
+                            <span class="stat-label">⭐ Max Lv</span>
+                            <span class="stat-value" id="dBestLevel" style="font-size:15px;">1</span>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="panel next-box">
+                    <span class="stat-label">Prossimo Frutto</span>
+                    <div class="next-canvas-wrap">
+                        <canvas id="nextFruitCanvas" width="80" height="80"></canvas>
+                    </div>
+                    <span class="next-name" id="nextFruitName">Ciliegia (2)</span>
+                </div>
+
+                <div class="panel">
+                    <div class="tip-box">
+                        <strong>Come si gioca:</strong><br>
+                        Colpisci i frutti <strong>bloccati 🔒</strong> con lo stesso valore per romperli subito. Le fusioni vicine <strong>incrinano</strong> i sigilli adiacenti e al colpo successivo li <strong>sbloccano</strong> a catena! <strong>Agita il telefono</strong> (o premi 📳) per muovere leggermente i frutti.
+                    </div>
+                </div>
+            </aside>
+
+            <!-- Colonna Centrale: Arena di Gioco -->
+            <section class="arena-col">
+                <div class="arena-frame" id="arenaFrame">
+                    <div class="danger-banner" id="dangerBanner">⚠️ ATTENZIONE! Troppo in alto!</div>
+                    <canvas id="gameCanvas"></canvas>
+
+                    <!-- Modale Livello Completato -->
+                    <div class="overlay" id="levelClearOverlay">
+                        <div class="modal-card">
+                            <div class="modal-emoji" id="clearEmoji">🎉</div>
+                            <h2 class="modal-title" id="clearTitle">Livello 1 Superato!</h2>
+                            <p class="modal-sub" id="clearSub">Tutti i frutti sigillati sono stati liberati!</p>
+                            <div class="modal-stats">
+                                <div class="modal-stat-item">
+                                    <span class="modal-stat-label">Bonus Livello</span>
+                                    <span class="modal-stat-val" id="clearBonus">+250</span>
+                                </div>
+                                <div class="modal-stat-item">
+                                    <span class="modal-stat-label">Catena Max</span>
+                                    <span class="modal-stat-val" id="clearMaxChain">x1</span>
+                                </div>
+                                <div class="modal-stat-item" style="grid-column: span 2;">
+                                    <span class="modal-stat-label">Punteggio Totale</span>
+                                    <span class="modal-stat-val" id="clearTotalScore">0</span>
+                                </div>
+                            </div>
+                            <button class="btn btn-primary modal-btn" id="nextLevelBtn">Prossimo Livello ➡️</button>
+                        </div>
+                    </div>
+
+                    <!-- Modale Game Over -->
+                    <div class="overlay" id="gameOverOverlay">
+                        <div class="modal-card">
+                            <div class="modal-emoji">🍉💥</div>
+                            <h2 class="modal-title">Game Over!</h2>
+                            <p class="modal-sub">La frutta ha superato la linea di pericolo.</p>
+                            <div class="modal-stats">
+                                <div class="modal-stat-item">
+                                    <span class="modal-stat-label">Punteggio</span>
+                                    <span class="modal-stat-val" id="goScore">0</span>
+                                </div>
+                                <div class="modal-stat-item">
+                                    <span class="modal-stat-label">Livello Raggiunto</span>
+                                    <span class="modal-stat-val" id="goLevel">1</span>
+                                </div>
+                                <span class="record-tag" id="goRecordTag">🏆 NUOVO RECORD!</span>
+                            </div>
+                            <button class="btn btn-primary modal-btn" id="retryBtn">Riprova dal Livello 1 🔄</button>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Colonna Destra (Desktop): Evoluzione Frutta -->
+            <aside class="side-col">
+                <div class="panel" style="flex:1; min-height:0;">
+                    <div class="evo-title">
+                        <span>✨ Evoluzione Frutta</span>
+                        <span style="font-size:11px; color:var(--text-muted);">11 Tier</span>
+                    </div>
+                    <div class="evo-list" id="evoList"></div>
+                </div>
+            </aside>
+        </main>
+
+        <!-- Barra Evoluzione Compatta Mobile -->
+        <div class="mobile-evo-bar" id="mobileEvoBar"></div>
+    </div>
+
+    <script>
+    (() => {
+        'use strict';
+
+        /* =========================================================================
+           1. DEFINIZIONE DEI 11 FRUTTI PROGRESSIVI (VALORI RADDOPPIATI 2 -> 2048)
+           ========================================================================= */
+        const FRUITS = [
+            { tier: 0,  name: 'Ciliegia',  val: 2,    r: 16, c1: '#ff5c77', c2: '#c9184a', stroke: '#800f2f', type: 'cherry' },
+            { tier: 1,  name: 'Fragola',   val: 4,    r: 21, c1: '#ff6b81', c2: '#e01e37', stroke: '#8d0801', type: 'strawberry' },
+            { tier: 2,  name: 'Uva',       val: 8,    r: 27, c1: '#a855f7', c2: '#6b21a8', stroke: '#4c1d95', type: 'grape' },
+            { tier: 3,  name: 'Mandarino', val: 16,   r: 33, c1: '#ffb703', c2: '#fb8500', stroke: '#b85000', type: 'tangerine' },
+            { tier: 4,  name: 'Mela',      val: 32,   r: 40, c1: '#ef4444', c2: '#b91c1c', stroke: '#7f1d1d', type: 'apple' },
+            { tier: 5,  name: 'Pera',      val: 64,   r: 47, c1: '#d9f99d', c2: '#84cc16', stroke: '#4d7c0f', type: 'pear' },
+            { tier: 6,  name: 'Pesca',     val: 128,  r: 54, c1: '#fecdd3', c2: '#fb7185', stroke: '#be123c', type: 'peach' },
+            { tier: 7,  name: 'Ananas',    val: 256,  r: 62, c1: '#fde047', c2: '#eab308', stroke: '#a16207', type: 'pineapple' },
+            { tier: 8,  name: 'Melone',    val: 512,  r: 71, c1: '#bbf7d0', c2: '#4ade80', stroke: '#15803d', type: 'melon' },
+            { tier: 9,  name: 'Cocco',     val: 1024, r: 80, c1: '#d6ccc2', c2: '#8d6e63', stroke: '#4e342e', type: 'coconut' },
+            { tier: 10, name: 'Anguria',   val: 2048, r: 90, c1: '#4ade80', c2: '#15803d', stroke: '#052e16', type: 'watermelon' }
+        ];
+
+        /* =========================================================================
+           2. TEMI STAGIONALI RANDOMICI (4 STAGIONI)
+           ========================================================================= */
+        const SEASONS = [
+            {
+                id: 'spring',
+                name: 'Primavera',
+                icon: '🌸',
+                vars: {
+                    '--bg-1': '#ffe6f0',
+                    '--bg-2': '#d6f5e3',
+                    '--panel-bg': 'rgba(255, 255, 255, 0.86)',
+                    '--panel-border': '#f4b8cc',
+                    '--arena-border': '#e889a8',
+                    '--arena-bg-top': 'rgba(255, 255, 255, 0.72)',
+                    '--arena-bg-bot': 'rgba(255, 244, 248, 0.90)',
+                    '--text-main': '#4c1d34',
+                    '--text-muted': '#8a526c',
+                    '--accent': '#ec4899',
+                    '--accent-dark': '#be185d',
+                    '--badge-bg': '#fce7f3',
+                    '--shadow-color': 'rgba(157, 23, 77, 0.16)'
+                },
+                shellFill: 'rgba(255, 224, 238, 0.48)',
+                shellStroke: 'rgba(236, 72, 153, 0.85)',
+                shellGlow: '#f9a8d4',
+                shatterColors: ['#fbcfe8', '#f472b6', '#ffffff', '#bbf7d0']
+            },
+            {
+                id: 'summer',
+                name: 'Estate',
+                icon: '☀️',
+                vars: {
+                    '--bg-1': '#fef3c7',
+                    '--bg-2': '#a5f3fc',
+                    '--panel-bg': 'rgba(255, 253, 245, 0.88)',
+                    '--panel-border': '#fcd34d',
+                    '--arena-border': '#f59e0b',
+                    '--arena-bg-top': 'rgba(255, 255, 255, 0.74)',
+                    '--arena-bg-bot': 'rgba(254, 249, 231, 0.90)',
+                    '--text-main': '#451a03',
+                    '--text-muted': '#92400e',
+                    '--accent': '#f97316',
+                    '--accent-dark': '#c2410c',
+                    '--badge-bg': '#ffedd5',
+                    '--shadow-color': 'rgba(194, 65, 12, 0.16)'
+                },
+                shellFill: 'rgba(254, 240, 138, 0.42)',
+                shellStroke: 'rgba(245, 158, 11, 0.9)',
+                shellGlow: '#fde047',
+                shatterColors: ['#fde047', '#fb923c', '#ffffff', '#67e8f9']
+            },
+            {
+                id: 'autumn',
+                name: 'Autunno',
+                icon: '🍂',
+                vars: {
+                    '--bg-1': '#ffedd5',
+                    '--bg-2': '#fecaca',
+                    '--panel-bg': 'rgba(255, 250, 245, 0.88)',
+                    '--panel-border': '#fdba74',
+                    '--arena-border': '#c2410c',
+                    '--arena-bg-top': 'rgba(255, 252, 248, 0.74)',
+                    '--arena-bg-bot': 'rgba(255, 241, 226, 0.92)',
+                    '--text-main': '#431407',
+                    '--text-muted': '#9a3412',
+                    '--accent': '#ea580c',
+                    '--accent-dark': '#9a3412',
+                    '--badge-bg': '#ffedd5',
+                    '--shadow-color': 'rgba(154, 52, 18, 0.18)'
+                },
+                shellFill: 'rgba(251, 191, 36, 0.44)',
+                shellStroke: 'rgba(180, 83, 9, 0.9)',
+                shellGlow: '#fb923c',
+                shatterColors: ['#fbbf24', '#ea580c', '#dc2626', '#fef3c7']
+            },
+            {
+                id: 'winter',
+                name: 'Inverno',
+                icon: '❄️',
+                vars: {
+                    '--bg-1': '#e0f2fe',
+                    '--bg-2': '#c7d2fe',
+                    '--panel-bg': 'rgba(248, 252, 255, 0.88)',
+                    '--panel-border': '#93c5fd',
+                    '--arena-border': '#3b82f6',
+                    '--arena-bg-top': 'rgba(255, 255, 255, 0.76)',
+                    '--arena-bg-bot': 'rgba(239, 246, 255, 0.92)',
+                    '--text-main': '#1e1b4b',
+                    '--text-muted': '#3b5998',
+                    '--accent': '#2563eb',
+                    '--accent-dark': '#1d4ed8',
+                    '--badge-bg': '#dbeafe',
+                    '--shadow-color': 'rgba(30, 58, 138, 0.18)'
+                },
+                shellFill: 'rgba(186, 230, 253, 0.50)',
+                shellStroke: 'rgba(56, 189, 248, 0.95)',
+                shellGlow: '#7dd3fc',
+                shatterColors: ['#e0f2fe', '#7dd3fc', '#38bdf8', '#ffffff']
+            }
+        ];
+
+        /* =========================================================================
+           3. MOTORE AUDIO PROCEDURALE (WEB AUDIO API) - 11 SUONI UNICI PER FRUTTO
+           ========================================================================= */
+        class AudioEngine {
+            constructor() {
+                this.enabled = true;
+                this.ctx = null;
+            }
+
+            unlock() {
+                try {
+                    if (!this.ctx) {
+                        const AC = window.AudioContext || window.webkitAudioContext;
+                        if (AC) this.ctx = new AC();
+                    }
+                    if (this.ctx && this.ctx.state === 'suspended') {
+                        this.ctx.resume();
+                    }
+                } catch (e) {
+                    // Ignora errori se audio bloccato dal browser
+                }
+            }
+
+            toggle() {
+                this.enabled = !this.enabled;
+                return this.enabled;
+            }
+
+            // Suono morbido di lancio frutto
+            playDrop() {
+                if (!this.enabled) return;
+                this.unlock();
+                if (!this.ctx) return;
+                const now = this.ctx.currentTime;
+                const osc = this.ctx.createOscillator();
+                const gain = this.ctx.createGain();
+                osc.type = 'sine';
+                osc.frequency.setValueAtTime(360, now);
+                osc.frequency.exponentialRampToValueAtTime(160, now + 0.09);
+                gain.gain.setValueAtTime(0.14, now);
+                gain.gain.exponentialRampToValueAtTime(0.001, now + 0.1);
+                osc.connect(gain);
+                gain.connect(this.ctx.destination);
+                osc.start(now);
+                osc.stop(now + 0.1);
+            }
+
+            // Suono cristallino di rottura blocco sigillato
+            playShatter(chain = 1) {
+                if (!this.enabled) return;
+                this.unlock();
+                if (!this.ctx) return;
+                const now = this.ctx.currentTime;
+                const pitchBoost = 1 + Math.min(8, chain - 1) * 0.07;
+
+                const bufferSize = Math.floor(this.ctx.sampleRate * 0.14);
+                const buffer = this.ctx.createBuffer(1, bufferSize, this.ctx.sampleRate);
+                const data = buffer.getChannelData(0);
+                for (let i = 0; i < bufferSize; i++) {
+                    data[i] = (Math.random() * 2 - 1) * Math.exp(-i / (bufferSize * 0.3));
+                }
+                const noise = this.ctx.createBufferSource();
+                noise.buffer = buffer;
+                const filter = this.ctx.createBiquadFilter();
+                filter.type = 'highpass';
+                filter.frequency.value = 2600 * pitchBoost;
+                const nGain = this.ctx.createGain();
+                nGain.gain.setValueAtTime(0.22, now);
+                nGain.gain.exponentialRampToValueAtTime(0.001, now + 0.14);
+                noise.connect(filter);
+                filter.connect(nGain);
+                nGain.connect(this.ctx.destination);
+                noise.start(now);
+
+                [1560, 2180, 2890].forEach((f, idx) => {
+                    const osc = this.ctx.createOscillator();
+                    const g = this.ctx.createGain();
+                    osc.type = 'sine';
+                    osc.frequency.setValueAtTime(f * pitchBoost, now + idx * 0.025);
+                    g.gain.setValueAtTime(0.09, now + idx * 0.025);
+                    g.gain.exponentialRampToValueAtTime(0.001, now + idx * 0.025 + 0.12);
+                    osc.connect(g);
+                    g.connect(this.ctx.destination);
+                    osc.start(now + idx * 0.025);
+                    osc.stop(now + idx * 0.025 + 0.13);
+                });
+            }
+
+            // Suono secco di incrinatura sigillo (primo stadio prima dello sblocco)
+            playCrack() {
+                if (!this.enabled) return;
+                this.unlock();
+                if (!this.ctx) return;
+                const now = this.ctx.currentTime;
+                const osc = this.ctx.createOscillator();
+                const g = this.ctx.createGain();
+                osc.type = 'triangle';
+                osc.frequency.setValueAtTime(1180, now);
+                osc.frequency.exponentialRampToValueAtTime(520, now + 0.065);
+                g.gain.setValueAtTime(0.14, now);
+                g.gain.exponentialRampToValueAtTime(0.001, now + 0.07);
+                osc.connect(g);
+                g.connect(this.ctx.destination);
+                osc.start(now);
+                osc.stop(now + 0.075);
+            }
+
+            // Suono soffice di scossa frutti (giroscopio / pulsante Scuoti)
+            playNudge() {
+                if (!this.enabled) return;
+                this.unlock();
+                if (!this.ctx) return;
+                const now = this.ctx.currentTime;
+                [150, 195].forEach((freq, i) => {
+                    const osc = this.ctx.createOscillator();
+                    const g = this.ctx.createGain();
+                    osc.type = 'sine';
+                    osc.frequency.setValueAtTime(freq, now + i * 0.045);
+                    osc.frequency.exponentialRampToValueAtTime(95, now + i * 0.045 + 0.09);
+                    g.gain.setValueAtTime(0.16, now + i * 0.045);
+                    g.gain.exponentialRampToValueAtTime(0.001, now + i * 0.045 + 0.1);
+                    osc.connect(g);
+                    g.connect(this.ctx.destination);
+                    osc.start(now + i * 0.045);
+                    osc.stop(now + i * 0.045 + 0.11);
+                });
+            }
+
+            // Suono di fusione UNICO per ciascuno degli 11 frutti + pitch ascendente combo
+            playFruitMerge(tier, chain = 1) {
+                if (!this.enabled) return;
+                this.unlock();
+                if (!this.ctx) return;
+
+                const now = this.ctx.currentTime;
+                const p = 1 + Math.min(8, chain - 1) * 0.08;
+
+                const playTone = (type, freqStart, freqEnd, startOffset, dur, vol) => {
+                    const osc = this.ctx.createOscillator();
+                    const g = this.ctx.createGain();
+                    osc.type = type;
+                    osc.frequency.setValueAtTime(freqStart * p, now + startOffset);
+                    if (freqEnd !== freqStart) {
+                        osc.frequency.exponentialRampToValueAtTime(freqEnd * p, now + startOffset + dur);
+                    }
+                    g.gain.setValueAtTime(vol, now + startOffset);
+                    g.gain.exponentialRampToValueAtTime(0.001, now + startOffset + dur);
+                    osc.connect(g);
+                    g.connect(this.ctx.destination);
+                    osc.start(now + startOffset);
+                    osc.stop(now + startOffset + dur + 0.01);
+                };
+
+                switch (tier) {
+                    case 0: // Ciliegia: pop morbido
+                        playTone('sine', 420, 680, 0, 0.09, 0.18);
+                        break;
+                    case 1: // Fragola: doppio blip dolce
+                        playTone('triangle', 520, 620, 0, 0.08, 0.16);
+                        playTone('sine', 740, 880, 0.05, 0.09, 0.14);
+                        break;
+                    case 2: // Uva: campanella cristallina
+                        playTone('sine', 880, 880, 0, 0.22, 0.15);
+                        playTone('triangle', 1760, 1760, 0, 0.14, 0.08);
+                        break;
+                    case 3: // Mandarino: percussione brillante agrumata
+                        playTone('triangle', 392, 587, 0, 0.12, 0.20);
+                        playTone('sine', 784, 784, 0.03, 0.12, 0.10);
+                        break;
+                    case 4: // Mela: marimba calda
+                        playTone('sine', 330, 330, 0, 0.18, 0.22);
+                        playTone('sine', 1320, 1320, 0, 0.05, 0.08);
+                        break;
+                    case 5: // Pera: flauto/campana morbida
+                        playTone('sine', 440, 494, 0, 0.20, 0.18);
+                        playTone('triangle', 659, 659, 0.04, 0.18, 0.11);
+                        break;
+                    case 6: // Pesca: bicordo caldo di arpa
+                        playTone('triangle', 349, 349, 0, 0.26, 0.16);
+                        playTone('sine', 523, 523, 0.05, 0.24, 0.15);
+                        break;
+                    case 7: // Ananas: arpeggio tropicale 3 note
+                        playTone('triangle', 523, 523, 0, 0.14, 0.15);
+                        playTone('triangle', 659, 659, 0.05, 0.14, 0.15);
+                        playTone('sine', 784, 988, 0.10, 0.18, 0.16);
+                        break;
+                    case 8: // Melone: pad brillante + campana
+                        playTone('sine', 293, 293, 0, 0.30, 0.18);
+                        playTone('triangle', 440, 440, 0.03, 0.28, 0.14);
+                        playTone('sine', 880, 1174, 0.07, 0.22, 0.11);
+                        break;
+                    case 9: // Cocco: colpo cavo percussivo + risonanza
+                        playTone('triangle', 220, 145, 0, 0.12, 0.24);
+                        playTone('sine', 330, 495, 0.04, 0.24, 0.16);
+                        break;
+                    case 10: // Anguria: accordo maestoso + basso profondo
+                    default:
+                        playTone('sine', 130.8, 130.8, 0, 0.45, 0.26);
+                        playTone('triangle', 261.6, 261.6, 0.02, 0.40, 0.18);
+                        playTone('triangle', 329.6, 329.6, 0.06, 0.38, 0.15);
+                        playTone('sine', 392.0, 523.2, 0.10, 0.36, 0.16);
+                        break;
+                }
+            }
+
+            // Suono celebrativo cambio livello
+            playLevelClear() {
+                if (!this.enabled) return;
+                this.unlock();
+                if (!this.ctx) return;
+                const now = this.ctx.currentTime;
+                const notes = [523.25, 659.25, 783.99, 1046.5];
+                notes.forEach((freq, i) => {
+                    const osc = this.ctx.createOscillator();
+                    const g = this.ctx.createGain();
+                    osc.type = 'triangle';
+                    osc.frequency.setValueAtTime(freq, now + i * 0.085);
+                    g.gain.setValueAtTime(0.18, now + i * 0.085);
+                    g.gain.exponentialRampToValueAtTime(0.001, now + i * 0.085 + 0.32);
+                    osc.connect(g);
+                    g.connect(this.ctx.destination);
+                    osc.start(now + i * 0.085);
+                    osc.stop(now + i * 0.085 + 0.34);
+                });
+            }
+
+            // Suono Game Over
+            playGameOver() {
+                if (!this.enabled) return;
+                this.unlock();
+                if (!this.ctx) return;
+                const now = this.ctx.currentTime;
+                [349, 311, 277, 207].forEach((freq, i) => {
+                    const osc = this.ctx.createOscillator();
+                    const g = this.ctx.createGain();
+                    osc.type = 'sawtooth';
+                    osc.frequency.setValueAtTime(freq, now + i * 0.13);
+                    g.gain.setValueAtTime(0.09, now + i * 0.13);
+                    g.gain.exponentialRampToValueAtTime(0.001, now + i * 0.13 + 0.22);
+                    osc.connect(g);
+                    g.connect(this.ctx.destination);
+                    osc.start(now + i * 0.13);
+                    osc.stop(now + i * 0.13 + 0.24);
+                });
+            }
+        }
+
+        const audio = new AudioEngine();
+
+        /* =========================================================================
+           4. COSTANTI DI GIOCO E STATO GLOBALE
+           ========================================================================= */
+        const W = 420;
+        const H = 600;
+        const DANGER_Y = 104;
+        const DROP_Y = 48;
+        const GRAVITY = 1080;
+        const SUBSTEPS = 8;
+        const DANGER_LIMIT = 2.6; // Secondi prima del Game Over
+
+        const gameCanvas = document.getElementById('gameCanvas');
+        const gctx = gameCanvas.getContext('2d');
+        const bgCanvas = document.getElementById('bgCanvas');
+        const bctx = bgCanvas.getContext('2d');
+        const nextCanvas = document.getElementById('nextFruitCanvas');
+        const nctx = nextCanvas.getContext('2d');
+        const mNextCanvas = document.getElementById('mobileNextCanvas');
+        const mnctx = mNextCanvas.getContext('2d');
+
+        // Riferimenti UI
+        const arenaFrame = document.getElementById('arenaFrame');
+        const dangerBanner = document.getElementById('dangerBanner');
+        const seasonBadge = document.getElementById('seasonBadge');
+        const brandIcon = document.getElementById('brandIcon');
+        const levelClearOverlay = document.getElementById('levelClearOverlay');
+        const gameOverOverlay = document.getElementById('gameOverOverlay');
+
+        let currentSeasonIndex = -1;
+        let currentSeason = SEASONS[0];
+
+        let level = 1;
+        let score = 0;
+        let bestScore = parseInt(localStorage.getItem('fb_inf_bestScore') || '0', 10);
+        let bestLevel = parseInt(localStorage.getItem('fb_inf_bestLevel') || '1', 10);
+
+        let bodies = [];
+        let nextBodyId = 1;
+        let totalLockedInLevel = 0;
+        let unlockedInLevel = 0;
+        let autoNextTimeout = null;
+
+        let currentTier = 0;
+        let nextTier = 0;
+        let aimX = W / 2;
+        let canDrop = true;
+        let dropCooldown = 0;
+        let state = 'PLAYING'; // PLAYING | LEVEL_CLEAR | GAME_OVER
+
+        let dangerTimer = 0;
+        let chainCount = 0;
+        let maxChainInLevel = 1;
+        let chainTimer = 0;
+
+        let shakeTime = 0;
+        let shakeAmp = 0;
+        let nudgeCooldown = 0;
+        let motionListenerAttached = false;
+        let lastAccel = { x: null, y: null, z: null };
+        let particles = [];
+        let floatingTexts = [];
+        let shockwaves = [];
+        let bgParticles = [];
+
+        /* =========================================================================
+           5. GESTIONE STAGIONI E PARTICELLE AMBIENTALI DI SFONDO
+           ========================================================================= */
+        function applyRandomSeason() {
+            let idx;
+            do {
+                idx = Math.floor(Math.random() * SEASONS.length);
+            } while (idx === currentSeasonIndex);
+            currentSeasonIndex = idx;
+            currentSeason = SEASONS[idx];
+
+            const root = document.documentElement;
+            for (const [k, v] of Object.entries(currentSeason.vars)) {
+                root.style.setProperty(k, v);
+            }
+            brandIcon.textContent = currentSeason.icon;
+            initBgParticles();
+        }
+
+        function resizeCanvases() {
+            const dpr = Math.min(window.devicePixelRatio || 1, 2);
+            gameCanvas.width = W * dpr;
+            gameCanvas.height = H * dpr;
+            gctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+            bgCanvas.width = window.innerWidth;
+            bgCanvas.height = window.innerHeight;
+            initBgParticles();
+        }
+
+        function initBgParticles() {
+            bgParticles = [];
+            const count = Math.min(36, Math.max(18, Math.floor(window.innerWidth / 40)));
+            for (let i = 0; i < count; i++) {
+                bgParticles.push({
+                    x: Math.random() * bgCanvas.width,
+                    y: Math.random() * bgCanvas.height,
+                    size: 5 + Math.random() * 9,
+                    vx: (Math.random() - 0.5) * 28,
+                    vy: 18 + Math.random() * 34,
+                    rot: Math.random() * Math.PI * 2,
+                    vRot: (Math.random() - 0.5) * 1.8,
+                    alpha: 0.3 + Math.random() * 0.45
+                });
+            }
+        }
+
+        function updateAndDrawBg(dt) {
+            bctx.clearRect(0, 0, bgCanvas.width, bgCanvas.height);
+            const sId = currentSeason.id;
+
+            for (const p of bgParticles) {
+                p.x += p.vx * dt + Math.sin(performance.now() * 0.001 + p.y * 0.02) * 12 * dt;
+                p.y += p.vy * dt;
+                p.rot += p.vRot * dt;
+
+                if (p.y > bgCanvas.height + 20) {
+                    p.y = -20;
+                    p.x = Math.random() * bgCanvas.width;
+                }
+                if (p.x < -20) p.x = bgCanvas.width + 20;
+                if (p.x > bgCanvas.width + 20) p.x = -20;
+
+                bctx.save();
+                bctx.translate(p.x, p.y);
+                bctx.rotate(p.rot);
+                bctx.globalAlpha = p.alpha;
+
+                if (sId === 'spring') {
+                    // Petalo di ciliegio
+                    bctx.fillStyle = '#f9a8d4';
+                    bctx.beginPath();
+                    bctx.ellipse(0, 0, p.size * 0.9, p.size * 0.48, 0, 0, Math.PI * 2);
+                    bctx.fill();
+                } else if (sId === 'summer') {
+                    // Scintilla / bollicina dorata
+                    bctx.fillStyle = '#fde047';
+                    bctx.beginPath();
+                    bctx.arc(0, 0, p.size * 0.45, 0, Math.PI * 2);
+                    bctx.fill();
+                } else if (sId === 'autumn') {
+                    // Foglia autunnale
+                    bctx.fillStyle = p.size > 9 ? '#ea580c' : '#f59e0b';
+                    bctx.beginPath();
+                    bctx.moveTo(0, -p.size);
+                    bctx.quadraticCurveTo(p.size * 0.8, 0, 0, p.size);
+                    bctx.quadraticCurveTo(-p.size * 0.8, 0, 0, -p.size);
+                    bctx.fill();
+                } else {
+                    // Fiocco di neve
+                    bctx.strokeStyle = '#ffffff';
+                    bctx.lineWidth = 1.8;
+                    for (let k = 0; k < 3; k++) {
+                        bctx.rotate(Math.PI / 3);
+                        bctx.beginPath();
+                        bctx.moveTo(-p.size * 0.65, 0);
+                        bctx.lineTo(p.size * 0.65, 0);
+                        bctx.stroke();
+                    }
+                }
+                bctx.restore();
+            }
+        }
+
+        /* =========================================================================
+           6. RENDERING PROCEDURALE DEI FRUTTI + SIGILLO CRISTALLINO
+           ========================================================================= */
+        function drawFruitGraphic(ctx, x, y, r, tier, angle = 0, locked = false, showVal = true, lockHp = 2) {
+            const f = FRUITS[tier];
+            ctx.save();
+            ctx.translate(x, y);
+            ctx.rotate(angle);
+
+            // Corpo sferico con gradiente radiale
+            const grad = ctx.createRadialGradient(-r * 0.3, -r * 0.3, r * 0.1, 0, 0, r);
+            grad.addColorStop(0, f.c1);
+            grad.addColorStop(1, f.c2);
+
+            ctx.beginPath();
+            ctx.arc(0, 0, r, 0, Math.PI * 2);
+            ctx.fillStyle = grad;
+            ctx.fill();
+            ctx.lineWidth = Math.max(1.5, r * 0.065);
+            ctx.strokeStyle = f.stroke;
+            ctx.stroke();
+
+            // Dettagli specifici per frutto
+            if (f.type === 'watermelon') {
+                ctx.strokeStyle = 'rgba(5, 46, 22, 0.45)';
+                ctx.lineWidth = Math.max(2, r * 0.09);
+                for (let i = -2; i <= 2; i++) {
+                    ctx.beginPath();
+                    ctx.arc(i * r * 0.25, 0, r * 0.85, -0.7, 0.7);
+                    ctx.stroke();
+                }
+            } else if (f.type === 'pineapple') {
+                ctx.strokeStyle = 'rgba(161, 98, 7, 0.28)';
+                ctx.lineWidth = 1.5;
+                for (let k = -r; k <= r; k += r * 0.42) {
+                    ctx.beginPath();
+                    ctx.moveTo(k, -r * 0.65);
+                    ctx.lineTo(k + r * 0.4, r * 0.65);
+                    ctx.stroke();
+                }
+            } else if (f.type === 'strawberry') {
+                ctx.fillStyle = 'rgba(255, 241, 180, 0.78)';
+                for (let i = 0; i < 6; i++) {
+                    const a = (i / 6) * Math.PI * 2;
+                    ctx.beginPath();
+                    ctx.arc(Math.cos(a) * r * 0.56, Math.sin(a) * r * 0.56, Math.max(1.2, r * 0.07), 0, Math.PI * 2);
+                    ctx.fill();
+                }
+            } else if (f.type === 'melon') {
+                ctx.strokeStyle = 'rgba(255, 255, 255, 0.4)';
+                ctx.lineWidth = 1.5;
+                ctx.beginPath();
+                ctx.arc(0, 0, r * 0.72, 0, Math.PI * 2);
+                ctx.stroke();
+            }
+
+            // Picciolo e fogliolina in alto (per frutti più grandi o in anteprima)
+            if (r >= 15) {
+                ctx.beginPath();
+                ctx.moveTo(0, -r * 0.88);
+                ctx.quadraticCurveTo(r * 0.08, -r * 1.12, r * 0.16, -r * 1.15);
+                ctx.strokeStyle = '#4d7c0f';
+                ctx.lineWidth = Math.max(1.8, r * 0.09);
+                ctx.lineCap = 'round';
+                ctx.stroke();
+
+                ctx.fillStyle = '#22c55e';
+                ctx.beginPath();
+                ctx.ellipse(r * 0.22, -r * 0.94, r * 0.24, r * 0.12, -0.45, 0, Math.PI * 2);
+                ctx.fill();
+            }
+
+            // Riflesso lucido in alto a sinistra
+            ctx.fillStyle = 'rgba(255, 255, 255, 0.36)';
+            ctx.beginPath();
+            ctx.ellipse(-r * 0.34, -r * 0.34, r * 0.26, r * 0.14, -0.6, 0, Math.PI * 2);
+            ctx.fill();
+
+            // Faccina kawaii
+            if (r >= 14) {
+                const eyeY = -r * 0.08;
+                const eyeX = r * 0.26;
+                const eyeR = Math.max(1.4, r * 0.085);
+                ctx.fillStyle = '#2b1a1e';
+                ctx.beginPath();
+                ctx.arc(-eyeX, eyeY, eyeR, 0, Math.PI * 2);
+                ctx.arc(eyeX, eyeY, eyeR, 0, Math.PI * 2);
+                ctx.fill();
+
+                ctx.fillStyle = '#ffffff';
+                ctx.beginPath();
+                ctx.arc(-eyeX - eyeR * 0.3, eyeY - eyeR * 0.3, eyeR * 0.35, 0, Math.PI * 2);
+                ctx.arc(eyeX - eyeR * 0.3, eyeY - eyeR * 0.3, eyeR * 0.35, 0, Math.PI * 2);
+                ctx.fill();
+
+                // Sorriso
+                ctx.strokeStyle = '#2b1a1e';
+                ctx.lineWidth = Math.max(1.2, r * 0.06);
+                ctx.beginPath();
+                ctx.arc(0, eyeY + r * 0.06, r * 0.14, 0.15 * Math.PI, 0.85 * Math.PI);
+                ctx.stroke();
+            }
+
+            // Numero valore (ruotato dritto rispetto all'arena per leggibilità)
+            if (showVal) {
+                ctx.rotate(-angle);
+                const fontSize = Math.max(10, Math.min(22, Math.floor(r * 0.56)));
+                ctx.font = `900 ${fontSize}px Nunito, system-ui, sans-serif`;
+                ctx.textAlign = 'center';
+                ctx.textBaseline = 'middle';
+                const valY = r >= 20 ? r * 0.42 : 0;
+                ctx.lineWidth = 3.2;
+                ctx.strokeStyle = 'rgba(0, 0, 0, 0.45)';
+                ctx.strokeText(String(f.val), 0, valY);
+                ctx.fillStyle = '#ffffff';
+                ctx.fillText(String(f.val), 0, valY);
+            }
+
+            // Guscio cristallino stagionale per frutti bloccati
+            if (locked) {
+                ctx.beginPath();
+                const sides = 8;
+                for (let i = 0; i < sides; i++) {
+                    const a = (i / sides) * Math.PI * 2 + Math.PI / 8;
+                    const rr = r + 3.5;
+                    const px = Math.cos(a) * rr;
+                    const py = Math.sin(a) * rr;
+                    if (i === 0) ctx.moveTo(px, py);
+                    else ctx.lineTo(px, py);
+                }
+                ctx.closePath();
+                ctx.fillStyle = lockHp <= 1 ? 'rgba(255, 255, 255, 0.28)' : currentSeason.shellFill;
+                ctx.fill();
+                ctx.lineWidth = lockHp <= 1 ? 2.2 : 2.6;
+                ctx.strokeStyle = currentSeason.shellStroke;
+                if (lockHp <= 1) {
+                    ctx.save();
+                    ctx.setLineDash([5, 3]);
+                    ctx.stroke();
+                    ctx.restore();
+
+                    // Linee di crepa ben visibili sul sigillo incrinato
+                    ctx.beginPath();
+                    ctx.moveTo(-r * 0.55, -r * 0.45);
+                    ctx.lineTo(-r * 0.12, -r * 0.05);
+                    ctx.lineTo(-r * 0.35, r * 0.48);
+                    ctx.moveTo(-r * 0.12, -r * 0.05);
+                    ctx.lineTo(r * 0.45, r * 0.22);
+                    ctx.strokeStyle = 'rgba(255, 255, 255, 0.92)';
+                    ctx.lineWidth = 2.2;
+                    ctx.stroke();
+                } else {
+                    ctx.stroke();
+                }
+
+                // Badge lucchetto in alto a destra
+                const bx = r * 0.62;
+                const by = -r * 0.62;
+                ctx.fillStyle = lockHp <= 1 ? '#fef08a' : '#ffffff';
+                ctx.beginPath();
+                ctx.arc(bx, by, Math.max(8, r * 0.28), 0, Math.PI * 2);
+                ctx.fill();
+                ctx.lineWidth = 1.6;
+                ctx.strokeStyle = currentSeason.shellStroke;
+                ctx.stroke();
+
+                ctx.font = `${Math.max(9, Math.floor(r * 0.34))}px sans-serif`;
+                ctx.textAlign = 'center';
+                ctx.textBaseline = 'middle';
+                ctx.fillText(lockHp <= 1 ? '⚡' : '🔒', bx, by + 0.5);
+            }
+
+            ctx.restore();
+        }
+
+        function buildEvolutionGuides() {
+            const evoList = document.getElementById('evoList');
+            const mEvoBar = document.getElementById('mobileEvoBar');
+            evoList.innerHTML = '';
+            mEvoBar.innerHTML = '';
+
+            FRUITS.forEach((f) => {
+                // Voce desktop
+                const item = document.createElement('div');
+                item.className = 'evo-item';
+                const c = document.createElement('canvas');
+                c.width = 44;
+                c.height = 44;
+                const cctx = c.getContext('2d');
+                drawFruitGraphic(cctx, 22, 23, 15, f.tier, 0, false, false);
+
+                const info = document.createElement('div');
+                info.className = 'evo-info';
+                info.innerHTML = `<span>${f.name}</span><span class="evo-val">${f.val}</span>`;
+
+                item.appendChild(c);
+                item.appendChild(info);
+                evoList.appendChild(item);
+
+                // Chip mobile
+                const chip = document.createElement('div');
+                chip.className = 'mobile-evo-chip';
+                const mc = document.createElement('canvas');
+                mc.width = 36;
+                mc.height = 36;
+                const mcctx = mc.getContext('2d');
+                drawFruitGraphic(mcctx, 18, 19, 12, f.tier, 0, false, false);
+                const sp = document.createElement('span');
+                sp.textContent = f.val;
+                chip.appendChild(mc);
+                chip.appendChild(sp);
+                mEvoBar.appendChild(chip);
+            });
+        }
+
+        function drawNextPreviews() {
+            const f = FRUITS[nextTier];
+            nctx.clearRect(0, 0, nextCanvas.width, nextCanvas.height);
+            drawFruitGraphic(nctx, 40, 42, Math.min(28, f.r * 0.85), nextTier, 0, false, true);
+
+            mnctx.clearRect(0, 0, mNextCanvas.width, mNextCanvas.height);
+            drawFruitGraphic(mnctx, 22, 23, Math.min(16, f.r * 0.62), nextTier, 0, false, false);
+
+            document.getElementById('nextFruitName').textContent = `${f.name} (${f.val})`;
+        }
+
+        /* =========================================================================
+           7. GENERATORE DI LIVELLI INFINITI CON FONDO 100% COMPATTO E CATENE
+           ========================================================================= */
+        function createFruitBody(x, y, tier, locked = false, lockHp = 2) {
+            const f = FRUITS[tier];
+            // Massa proporzionale al volume sferico (r^3): i frutti grandi pesano molto di più dei piccoli
+            const mass = Math.pow(f.r / FRUITS[0].r, 3);
+            return {
+                id: nextBodyId++,
+                x,
+                y,
+                vx: 0,
+                vy: 0,
+                r: f.r,
+                mass,
+                invMass: locked ? 0 : 1 / mass,
+                tier,
+                angle: 0,
+                vAngle: 0,
+                locked,
+                lockHp: locked ? lockHp : 0,
+                scale: locked ? 1 : 0.6,
+                spawnTime: performance.now(),
+                merged: false
+            };
+        }
+
+        // Genera una fila compatta che copre ESATTAMENTE tutta la larghezza [0, W] senza sovrapposizioni orizzontali
+        function buildFullWidthRow(lvl, maxTier, prevExisting, minTopY, favorDropTier = false) {
+            const rowTiers = [];
+            let sumDiam = 0;
+            const maxDropTier = Math.min(4, 2 + Math.floor(lvl / 3));
+            const effectiveMax = favorDropTier ? Math.min(maxTier, maxDropTier + 1) : maxTier;
+
+            // Riempie la riga da sinistra a destra evitando coppie identiche adiacenti (niente auto-wipe immediati)
+            while (W - sumDiam >= FRUITS[0].r * 2) {
+                const rem = W - sumDiam;
+                const idx = rowTiers.length;
+                const prevT = idx > 0 ? rowTiers[idx - 1] : -1;
+                let t;
+
+                if (idx > 0 && Math.random() < 0.38 && prevT + 1 <= effectiveMax) {
+                    // Dispone spesso tier progressivi (es. 2 -> 4 -> 8) per vere cascate evolutive
+                    t = prevT + 1;
+                } else {
+                    const candidates = [];
+                    for (let cand = 0; cand <= effectiveMax; cand++) {
+                        if (cand !== prevT && FRUITS[cand].r * 2 <= rem) {
+                            candidates.push(cand);
+                        }
+                    }
+                    if (candidates.length > 0) {
+                        t = candidates[Math.floor(Math.random() * candidates.length)];
+                    } else {
+                        t = 0;
+                    }
+                }
+
+                // Se il frutto scelto non entra nello spazio residuo, sceglie il più grande che entra
+                if (FRUITS[t].r * 2 > rem) {
+                    let fitTier = -1;
+                    for (let cand = effectiveMax; cand >= 0; cand--) {
+                        if (FRUITS[cand].r * 2 <= rem && (cand !== prevT || cand === 0)) {
+                            fitTier = cand;
+                            break;
+                        }
+                    }
+                    if (fitTier === -1) break;
+                    t = fitTier;
+                }
+
+                rowTiers.push(t);
+                sumDiam += FRUITS[t].r * 2;
+                if (rowTiers.length >= 14) break;
+            }
+
+            if (rowTiers.length === 0) return [];
+
+            const n = rowTiers.length;
+            const firstR = FRUITS[rowTiers[0]].r;
+            const lastR = FRUITS[rowTiers[n - 1]].r;
+            const spanAvailable = (W - lastR) - firstR;
+            let rawSpan = 0;
+            for (let i = 0; i < n - 1; i++) {
+                rawSpan += FRUITS[rowTiers[i]].r + FRUITS[rowTiers[i + 1]].r;
+            }
+            // scaleFactor >= 1 garantisce zero sovrapposizioni orizzontali tra vicini dello stesso strato
+            const scaleFactor = rawSpan > 0 ? Math.max(1, spanAvailable / rawSpan) : 1;
+
+            const rowBodies = [];
+            let curX = firstR;
+            for (let i = 0; i < n; i++) {
+                const t = rowTiers[i];
+                const r = FRUITS[t].r;
+                const y = prevExisting.length === 0
+                    ? H - r
+                    : findRestingY(curX, r, prevExisting, minTopY);
+
+                if (y !== null) {
+                    rowBodies.push(createFruitBody(curX, y, t, true));
+                }
+                if (i < n - 1) {
+                    curX += (r + FRUITS[rowTiers[i + 1]].r) * scaleFactor;
+                }
+            }
+            return rowBodies;
+        }
+
+        // Calcola la Y di appoggio esatta sopra i frutti già presenti (incastro naturale nelle valli)
+        function findRestingY(x, r, existing, minTopY = DANGER_Y + 74) {
+            if (x - r < -0.5 || x + r > W + 0.5) return null;
+            let bestY = H - r;
+            for (const b of existing) {
+                const dx = Math.abs(x - b.x);
+                const minDist = r + b.r;
+                if (dx < minDist) {
+                    const dy = Math.sqrt(Math.max(0, minDist * minDist - dx * dx));
+                    const candY = b.y - dy;
+                    if (candY < bestY) bestY = candY;
+                }
+            }
+            if (bestY - r < minTopY) return null;
+            return bestY;
+        }
+
+        // Sceglie in modo intelligente il frutto da far cadere, privilegiando i frutti bloccati esposti in superficie
+        function pickSmartSpawnTier() {
+            const maxDropTier = Math.min(4, 2 + Math.floor(level / 3));
+            const lockedBodies = bodies.filter(b => b.locked);
+
+            // Ordina per altezza (i più in alto / raggiungibili per primi)
+            const topExposed = lockedBodies
+                .slice()
+                .sort((a, b) => (a.y - a.r) - (b.y - b.r))
+                .slice(0, 10)
+                .filter(b => b.tier <= maxDropTier)
+                .map(b => b.tier);
+
+            if (topExposed.length > 0 && Math.random() < 0.72) {
+                return topExposed[Math.floor(Math.random() * topExposed.length)];
+            }
+
+            const allMatchable = lockedBodies
+                .filter(b => b.tier <= maxDropTier)
+                .map(b => b.tier);
+
+            if (allMatchable.length > 0 && Math.random() < 0.65) {
+                return allMatchable[Math.floor(Math.random() * allMatchable.length)];
+            }
+
+            const r = Math.random();
+            if (r < 0.35) return 0;
+            if (r < 0.65) return 1;
+            if (r < 0.85) return Math.min(2, maxDropTier);
+            return Math.min(3, maxDropTier);
+        }
+
+        function generateLevel(lvl) {
+            if (autoNextTimeout) {
+                clearTimeout(autoNextTimeout);
+                autoNextTimeout = null;
+            }
+            bodies = [];
+            particles = [];
+            floatingTexts = [];
+            shockwaves = [];
+            dangerTimer = 0;
+            chainCount = 0;
+            maxChainInLevel = 1;
+            chainTimer = 0;
+            canDrop = true;
+            dropCooldown = 0;
+            state = 'PLAYING';
+            aimX = W / 2;
+
+            arenaFrame.classList.remove('danger-pulse');
+            dangerBanner.classList.remove('show');
+            levelClearOverlay.classList.remove('show');
+            gameOverOverlay.classList.remove('show');
+
+            applyRandomSeason();
+
+            // Già dal Livello 1 usa almeno 4 tier bloccati (0..3) per dare varietà tattica
+            const maxLockedTier = Math.min(5, 3 + Math.floor((lvl - 1) / 2));
+
+            // Soglia di altezza: già dal Livello 1 riempie >54% dell'arena (y <= 276 su 600),
+            // salendo progressivamente fino a ~66% nei livelli avanzati lasciando spazio di lancio sotto DANGER_Y
+            const targetAvgTopY = Math.max(DANGER_Y + 96, 276 - Math.min(76, (lvl - 1) * 10));
+            const minTopY = DANGER_Y + 72;
+
+            let layerCount = 0;
+            let avgTopY = H;
+
+            // Impila strati compatti da parete a parete finché la massa bloccata non supera metà campo
+            while (avgTopY > targetAvgTopY && layerCount < 14) {
+                const isNearSurface = avgTopY - 60 <= targetAvgTopY;
+                const snapshot = bodies.slice();
+                const layer = buildFullWidthRow(lvl, maxLockedTier, snapshot, minTopY, isNearSurface);
+
+                if (layer.length === 0) break;
+                bodies.push(...layer);
+                layerCount++;
+
+                avgTopY = layer.reduce((acc, b) => acc + (b.y - b.r), 0) / layer.length;
+            }
+
+            totalLockedInLevel = bodies.length;
+            unlockedInLevel = 0;
+
+            currentTier = pickSmartSpawnTier();
+            nextTier = pickSmartSpawnTier();
+
+            updateHUD();
+            drawNextPreviews();
+        }
+
+        /* =========================================================================
+           8. EFFETTI VISIVI (PARTICELLE, ONDE D'URTO, TESTI FLUTTUANTI, SHAKE)
+           ========================================================================= */
+        function addShake(duration, amp) {
+            shakeTime = Math.max(shakeTime, duration);
+            shakeAmp = Math.max(shakeAmp, amp);
+        }
+
+        function spawnBurst(x, y, colors, count = 14) {
+            for (let i = 0; i < count; i++) {
+                const a = Math.random() * Math.PI * 2;
+                const spd = 65 + Math.random() * 210;
+                particles.push({
+                    x,
+                    y,
+                    vx: Math.cos(a) * spd,
+                    vy: Math.sin(a) * spd - 45,
+                    r: 3 + Math.random() * 4.5,
+                    color: colors[i % colors.length],
+                    life: 0.45 + Math.random() * 0.35,
+                    maxLife: 0.8
+                });
+            }
+        }
+
+        function spawnText(x, y, text, color = '#ffffff', size = 16) {
+            floatingTexts.push({
+                x,
+                y,
+                text,
+                color,
+                size,
+                life: 0.95,
+                maxLife: 0.95
+            });
+        }
+
+        /* =========================================================================
+           9. MOTORE FISICO 2D + FUSIONI A CASCATA + SBLOCCO CON ONDA D'URTO
+           ========================================================================= */
+        function dropCurrentFruit() {
+            if (state !== 'PLAYING' || !canDrop) return;
+            audio.unlock();
+            const f = FRUITS[currentTier];
+            const clampedX = Math.max(f.r + 4, Math.min(W - f.r - 4, aimX));
+            const body = createFruitBody(clampedX, DROP_Y, currentTier, false);
+            body.vy = 40;
+            bodies.push(body);
+
+            audio.playDrop();
+            canDrop = false;
+            dropCooldown = 0.42;
+
+            currentTier = nextTier;
+            nextTier = pickSmartSpawnTier();
+            drawNextPreviews();
+        }
+
+        function stepPhysics(dt) {
+            if (dropCooldown > 0) {
+                dropCooldown -= dt;
+                if (dropCooldown <= 0) {
+                    dropCooldown = 0;
+                    canDrop = true;
+                }
+            }
+
+            if (nudgeCooldown > 0) {
+                nudgeCooldown = Math.max(0, nudgeCooldown - dt);
+                const sBtn = document.getElementById('shakeBtn');
+                if (sBtn) sBtn.style.opacity = nudgeCooldown > 0 ? '0.6' : '1';
+            }
+
+            if (chainTimer > 0) {
+                chainTimer -= dt;
+                if (chainTimer <= 0) {
+                    chainCount = 0;
+                }
+            }
+
+            const subDt = dt / SUBSTEPS;
+            const pendingMerges = [];
+            const mergeSet = new Set();
+
+            for (let s = 0; s < SUBSTEPS; s++) {
+                // Integrazione gravità e pareti
+                for (const b of bodies) {
+                    if (b.scale < 1) {
+                        b.scale = Math.min(1, b.scale + subDt * 6.5);
+                    }
+                    if (b.locked) continue;
+
+                    b.vy += GRAVITY * subDt;
+                    b.vx *= Math.pow(0.992, subDt * 60);
+                    b.vy *= Math.pow(0.997, subDt * 60);
+
+                    b.x += b.vx * subDt;
+                    b.y += b.vy * subDt;
+                    b.angle += b.vAngle * subDt;
+                    b.vAngle *= 0.985;
+
+                    // Pareti laterali
+                    if (b.x - b.r < 0) {
+                        b.x = b.r;
+                        b.vx = Math.abs(b.vx) * 0.35;
+                    } else if (b.x + b.r > W) {
+                        b.x = W - b.r;
+                        b.vx = -Math.abs(b.vx) * 0.35;
+                    }
+
+                    // Pavimento
+                    if (b.y + b.r > H) {
+                        b.y = H - b.r;
+                        if (Math.abs(b.vy) > 40) {
+                            b.vy = -b.vy * 0.22;
+                        } else {
+                            b.vy = 0;
+                        }
+                        b.vx *= 0.92;
+                        b.vAngle = b.vx / b.r;
+                    }
+                }
+
+                // Collisioni cerchio-cerchio
+                const len = bodies.length;
+                for (let i = 0; i < len; i++) {
+                    const a = bodies[i];
+                    if (a.merged) continue;
+                    for (let j = i + 1; j < len; j++) {
+                        const b = bodies[j];
+                        if (b.merged) continue;
+                        if (a.locked && b.locked) continue;
+
+                        const dx = b.x - a.x;
+                        const dy = b.y - a.y;
+                        const distSq = dx * dx + dy * dy;
+                        const minDist = a.r + b.r;
+
+                        if (distSq < minDist * minDist) {
+                            // Fusione se stesso tier!
+                            if (a.tier === b.tier && !mergeSet.has(a.id) && !mergeSet.has(b.id)) {
+                                mergeSet.add(a.id);
+                                mergeSet.add(b.id);
+                                pendingMerges.push([a, b]);
+                                continue;
+                            }
+
+                            const dist = Math.sqrt(distSq) || 0.001;
+                            const nx = dx / dist;
+                            const ny = dy / dist;
+                            const overlap = minDist - dist;
+
+                            if (a.locked) {
+                                b.x += nx * overlap;
+                                b.y += ny * overlap;
+                            } else if (b.locked) {
+                                a.x -= nx * overlap;
+                                a.y -= ny * overlap;
+                            } else {
+                                // Separazione posizionale proporzionale alla massa reale (r^3): il frutto piccolo cede al grande
+                                const invSum = a.invMass + b.invMass;
+                                const ratioA = a.invMass / invSum;
+                                const ratioB = b.invMass / invSum;
+                                a.x -= nx * overlap * ratioA;
+                                a.y -= ny * overlap * ratioA;
+                                b.x += nx * overlap * ratioB;
+                                b.y += ny * overlap * ratioB;
+
+                                // Scivolamento e risalita proporzionale del frutto più piccolo quando spinto/schiacciato da uno più pesante
+                                if (Math.abs(a.mass - b.mass) > Math.min(a.mass, b.mass) * 0.15) {
+                                    const heavy = a.mass > b.mass ? a : b;
+                                    const light = a.mass > b.mass ? b : a;
+                                    // Fattore di dominanza di peso tra 0 (uguali) e ~0.99 (es. Anguria su Ciliegia)
+                                    const dominance = (heavy.mass - light.mass) / (heavy.mass + light.mass);
+                                    const hx = light.x - heavy.x;
+                                    const hy = light.y - heavy.y;
+                                    const hny = hy / dist;
+
+                                    // Direzione laterale di fuga naturale (lontano dal centro del frutto pesante o dalla parete più vicina)
+                                    const side = Math.abs(hx) > 1.2
+                                        ? Math.sign(hx)
+                                        : (light.x < W * 0.5 ? 1 : -1);
+
+                                    if (hny > 0.12) {
+                                        // Il frutto pesante preme dall'alto: il piccolo scivola fuori di lato e tende a risalire
+                                        const squeeze = Math.min(10, overlap * 1.85) * dominance;
+                                        light.x += side * overlap * 0.36 * dominance;
+                                        light.y -= overlap * 0.18 * dominance;
+                                        light.vx += side * squeeze * 7.5;
+                                        light.vy -= squeeze * 6.2;
+                                        light.vAngle += side * squeeze * 0.25;
+                                    } else {
+                                        // Spinta laterale: il frutto piccolo scivola via di lato e sale sopra la curva del più grande
+                                        const wedge = Math.min(8, overlap * 1.4) * dominance;
+                                        light.vx += side * wedge * 5.2;
+                                        light.vy -= wedge * 4.4;
+                                        light.vAngle += side * wedge * 0.18;
+                                    }
+                                }
+                            }
+
+                            // Impulso elastico morbido proporzionale alla massa reale
+                            const rvx = b.vx - a.vx;
+                            const rvy = b.vy - a.vy;
+                            const velAlongNormal = rvx * nx + rvy * ny;
+                            if (velAlongNormal < 0) {
+                                const restitution = 0.15;
+                                const impulse = -(1 + restitution) * velAlongNormal;
+                                if (a.locked) {
+                                    b.vx += impulse * nx;
+                                    b.vy += impulse * ny;
+                                    b.vAngle += (-ny * rvx + nx * rvy) * 0.008;
+                                } else if (b.locked) {
+                                    a.vx -= impulse * nx;
+                                    a.vy -= impulse * ny;
+                                    a.vAngle -= (-ny * rvx + nx * rvy) * 0.008;
+                                } else {
+                                    const jImp = impulse / (a.invMass + b.invMass);
+                                    a.vx -= jImp * a.invMass * nx;
+                                    a.vy -= jImp * a.invMass * ny;
+                                    b.vx += jImp * b.invMass * nx;
+                                    b.vy += jImp * b.invMass * ny;
+                                    const tx = -ny;
+                                    const ty = nx;
+                                    const vt = rvx * tx + rvy * ty;
+                                    a.vAngle += vt * 0.004 * Math.min(2, a.invMass * 4);
+                                    b.vAngle -= vt * 0.004 * Math.min(2, b.invMass * 4);
+                                }
+                            }
+                        }
+                    }
+                }
+
+                // Limite di velocità di sicurezza per mantenere sempre fluido lo scivolamento
+                for (const b of bodies) {
+                    if (b.locked) continue;
+                    const spdSq = b.vx * b.vx + b.vy * b.vy;
+                    if (spdSq > 810000) { // max 900 px/s
+                        const invSpd = 900 / Math.sqrt(spdSq);
+                        b.vx *= invSpd;
+                        b.vy *= invSpd;
+                    }
+                }
+            }
+
+            if (pendingMerges.length > 0) {
+                processMerges(pendingMerges);
+            }
+
+            // Controllo linea di pericolo (solo frutti liberi fermi/stabilizzati)
+            if (state === 'PLAYING') {
+                const now = performance.now();
+                let inDanger = false;
+                for (const b of bodies) {
+                    if (b.locked) continue;
+                    if (now - b.spawnTime > 1500 && (b.y - b.r) < DANGER_Y) {
+                        inDanger = true;
+                        break;
+                    }
+                }
+                if (inDanger) {
+                    dangerTimer += dt;
+                    arenaFrame.classList.add('danger-pulse');
+                    dangerBanner.classList.add('show');
+                    if (dangerTimer >= DANGER_LIMIT) {
+                        triggerGameOver();
+                    }
+                } else {
+                    dangerTimer = Math.max(0, dangerTimer - dt * 2.5);
+                    if (dangerTimer === 0) {
+                        arenaFrame.classList.remove('danger-pulse');
+                        dangerBanner.classList.remove('show');
+                    }
+                }
+            }
+        }
+
+        function processMerges(pairs) {
+            for (const [a, b] of pairs) {
+                if (a.merged || b.merged) continue;
+                a.merged = true;
+                b.merged = true;
+
+                const hadLocked = a.locked || b.locked;
+                if (a.locked) unlockedInLevel++;
+                if (b.locked) unlockedInLevel++;
+
+                chainCount++;
+                chainTimer = 1.45;
+                if (chainCount > maxChainInLevel) maxChainInLevel = chainCount;
+
+                const mx = (a.x + b.x) / 2;
+                const my = (a.y + b.y) / 2;
+                const newTier = Math.min(FRUITS.length - 1, a.tier + 1);
+                const nf = FRUITS[newTier];
+                const clampedX = Math.max(nf.r + 2, Math.min(W - nf.r - 2, mx));
+                const clampedY = Math.min(H - nf.r - 1, my);
+
+                // Se due Angurie (tier massimo) si fondono: super esplosione bonus!
+                let mergedBody = null;
+                if (a.tier === FRUITS.length - 1) {
+                    audio.playFruitMerge(FRUITS.length - 1, chainCount);
+                    spawnBurst(clampedX, clampedY, [nf.c1, nf.c2, '#facc15', '#ffffff'], 28);
+                    spawnText(clampedX, clampedY - 24, 'SUPER ANGURIA!', '#facc15', 19);
+                } else {
+                    // Crea e mantiene in campo il nuovo frutto evoluto
+                    mergedBody = createFruitBody(clampedX, clampedY, newTier, false);
+                    mergedBody.vx = (a.vx + b.vx) * 0.25;
+                    mergedBody.vy = -55;
+                    mergedBody.scale = 0.55;
+                    bodies.push(mergedBody);
+
+                    audio.playFruitMerge(newTier, chainCount);
+                    spawnBurst(clampedX, clampedY, [nf.c1, nf.c2, '#ffffff'], 14);
+                }
+
+                if (hadLocked) {
+                    audio.playShatter(chainCount);
+                    spawnBurst(clampedX, clampedY, currentSeason.shatterColors, 16);
+                }
+
+                // Onda d'urto controllata: incrina i sigilli intatti adiacenti e sblocca quelli già incrinati
+                const unlockRadiusPad = 13;
+                shockwaves.push({
+                    x: clampedX,
+                    y: clampedY,
+                    r: nf.r * 0.7,
+                    maxR: nf.r + unlockRadiusPad + 16,
+                    alpha: 0.82,
+                    color: hadLocked ? currentSeason.shellGlow : nf.c1
+                });
+
+                // Trova i frutti bloccati davvero a contatto (massimo 3 più vicini per evitare svuotamenti istantanei)
+                const adjacentLocked = [];
+                for (const other of bodies) {
+                    if ((mergedBody && other.id === mergedBody.id) || other.merged) continue;
+                    const dx = other.x - clampedX;
+                    const dy = other.y - clampedY;
+                    const d = Math.hypot(dx, dy);
+
+                    if (other.locked && d <= nf.r + other.r + unlockRadiusPad) {
+                        adjacentLocked.push({ body: other, dx, dy, d });
+                        continue;
+                    }
+
+                    if (!other.locked && d > 1 && d < nf.r + other.r + 58) {
+                        const weightScale = Math.pow(1 / other.mass, 0.28);
+                        const push = (1 - d / (nf.r + other.r + 58)) * 125 * weightScale;
+                        other.vx += (dx / d) * push;
+                        other.vy += (dy / d) * push - 24 * weightScale;
+                    }
+                }
+
+                adjacentLocked.sort((u, v) => u.d - v.d);
+                const maxAffected = hadLocked ? 3 : 2;
+                const targets = adjacentLocked.slice(0, maxAffected);
+
+                for (const item of targets) {
+                    const other = item.body;
+                    if (other.lockHp > 1) {
+                        // Primo colpo d'onda d'urto: incrina il guscio cristallino
+                        other.lockHp = 1;
+                        other.scale = 0.9;
+                        audio.playCrack();
+                        spawnBurst(other.x, other.y, currentSeason.shatterColors, 6);
+                        spawnText(other.x, other.y - other.r, 'INCRINATO!', '#fde047', 11);
+                    } else {
+                        // Secondo colpo: il guscio già incrinato si frantuma e libera il frutto!
+                        other.locked = false;
+                        other.lockHp = 0;
+                        other.invMass = 1 / other.mass;
+                        unlockedInLevel++;
+                        const dirX = item.d > 0.1 ? item.dx / item.d : (Math.random() - 0.5);
+                        const dirY = item.d > 0.1 ? item.dy / item.d : -1;
+                        other.vx += dirX * 70;
+                        other.vy += dirY * 50 - 45;
+                        other.scale = 0.85;
+
+                        audio.playShatter(chainCount + 1);
+                        spawnBurst(other.x, other.y, currentSeason.shatterColors, 14);
+                        spawnText(other.x, other.y - other.r, 'SBLOCCATO!', currentSeason.vars['--accent-dark'], 13);
+                        addShake(0.15, 3.8);
+                    }
+                }
+
+                // Punteggio con moltiplicatore catena
+                const gained = nf.val * chainCount;
+                score += gained;
+                const label = chainCount > 1 ? `+${gained} (CATENA x${chainCount}!)` : `+${gained}`;
+                spawnText(clampedX, clampedY - nf.r * 0.6, label, chainCount > 1 ? '#facc15' : '#ffffff', chainCount > 1 ? 17 : 14);
+                addShake(Math.min(0.28, 0.08 + chainCount * 0.04), Math.min(8, 2.5 + chainCount * 1.2));
+            }
+
+            bodies = bodies.filter(b => !b.merged);
+            saveRecords();
+            updateHUD();
+
+            // Controlla vittoria livello (tutti i frutti bloccati liberati)
+            const remainingLocked = bodies.filter(b => b.locked).length;
+            if (state === 'PLAYING' && remainingLocked === 0) {
+                triggerLevelClear();
+            }
+        }
+
+        /* =========================================================================
+           10. VITTORIA LIVELLO, GAME OVER, SALVATAGGIO RECORD E HUD
+           ========================================================================= */
+        function saveRecords() {
+            if (score > bestScore) {
+                bestScore = score;
+                localStorage.setItem('fb_inf_bestScore', String(bestScore));
+            }
+            if (level > bestLevel) {
+                bestLevel = level;
+                localStorage.setItem('fb_inf_bestLevel', String(bestLevel));
+            }
+        }
+
+        function triggerLevelClear() {
+            state = 'LEVEL_CLEAR';
+            const bonus = 250 * level + maxChainInLevel * 50;
+            score += bonus;
+            saveRecords();
+            updateHUD();
+
+            document.getElementById('clearEmoji').textContent = currentSeason.icon;
+            document.getElementById('clearTitle').textContent = `Livello ${level} Superato!`;
+            document.getElementById('clearSub').textContent = `Stagione ${currentSeason.name} completata!`;
+            document.getElementById('clearBonus').textContent = `+${bonus.toLocaleString('it-IT')}`;
+            document.getElementById('clearMaxChain').textContent = `x${maxChainInLevel}`;
+            document.getElementById('clearTotalScore').textContent = score.toLocaleString('it-IT');
+
+            audio.playLevelClear();
+            setTimeout(() => {
+                if (state === 'LEVEL_CLEAR') {
+                    levelClearOverlay.classList.add('show');
+                    // Passaggio automatico al livello successivo dopo 2.6 secondi
+                    autoNextTimeout = setTimeout(() => {
+                        if (state === 'LEVEL_CLEAR') {
+                            level++;
+                            saveRecords();
+                            generateLevel(level);
+                        }
+                    }, 2600);
+                }
+            }, 520);
+        }
+
+        function triggerGameOver() {
+            state = 'GAME_OVER';
+            const isRecord = score >= bestScore && score > 0;
+            saveRecords();
+            updateHUD();
+
+            document.getElementById('goScore').textContent = score.toLocaleString('it-IT');
+            document.getElementById('goLevel').textContent = String(level);
+            document.getElementById('goRecordTag').classList.toggle('show', isRecord);
+
+            audio.playGameOver();
+            gameOverOverlay.classList.add('show');
+        }
+
+        function startNewGame() {
+            audio.unlock();
+            level = 1;
+            score = 0;
+            generateLevel(1);
+        }
+
+        function updateHUD() {
+            const remainingLocked = bodies.filter(b => b.locked).length;
+            const lockTxt = `🔒 ${remainingLocked}`;
+            const scoreTxt = score.toLocaleString('it-IT');
+
+            seasonBadge.textContent = `${currentSeason.icon} ${currentSeason.name} • Livello ${level}`;
+            document.getElementById('dLevel').textContent = String(level);
+            document.getElementById('dLocks').textContent = lockTxt;
+            document.getElementById('dScore').textContent = scoreTxt;
+            document.getElementById('dBestScore').textContent = bestScore.toLocaleString('it-IT');
+            document.getElementById('dBestLevel').textContent = String(bestLevel);
+
+            document.getElementById('mLevel').textContent = String(level);
+            document.getElementById('mLocks').textContent = lockTxt;
+            document.getElementById('mScore').textContent = scoreTxt;
+        }
+
+        /* =========================================================================
+           11. RENDERING ARENA DI GIOCO E LOOP PRINCIPALE
+           ========================================================================= */
+        function renderGame(dt) {
+            gctx.clearRect(0, 0, W, H);
+            gctx.save();
+
+            // Screen shake
+            if (shakeTime > 0) {
+                shakeTime = Math.max(0, shakeTime - dt);
+                const sx = (Math.random() - 0.5) * shakeAmp * 2;
+                const sy = (Math.random() - 0.5) * shakeAmp * 2;
+                gctx.translate(sx, sy);
+            }
+
+            // Linea di pericolo tratteggiata
+            gctx.save();
+            gctx.beginPath();
+            gctx.setLineDash([8, 6]);
+            gctx.moveTo(0, DANGER_Y);
+            gctx.lineTo(W, DANGER_Y);
+            gctx.strokeStyle = dangerTimer > 0 ? 'rgba(239, 68, 68, 0.9)' : 'rgba(148, 163, 184, 0.55)';
+            gctx.lineWidth = dangerTimer > 0 ? 3 : 2;
+            gctx.stroke();
+            gctx.restore();
+
+            // Barra progresso pericolo
+            if (dangerTimer > 0) {
+                const ratio = Math.min(1, dangerTimer / DANGER_LIMIT);
+                gctx.fillStyle = 'rgba(239, 68, 68, 0.28)';
+                gctx.fillRect(0, 0, W * ratio, 6);
+            }
+
+            // Linea di mira e frutto pronto al lancio
+            if (state === 'PLAYING' && canDrop) {
+                const f = FRUITS[currentTier];
+                const clampedX = Math.max(f.r + 4, Math.min(W - f.r - 4, aimX));
+
+                gctx.save();
+                gctx.beginPath();
+                gctx.setLineDash([4, 6]);
+                gctx.moveTo(clampedX, DROP_Y + f.r);
+                gctx.lineTo(clampedX, H);
+                gctx.strokeStyle = 'rgba(100, 116, 139, 0.38)';
+                gctx.lineWidth = 2;
+                gctx.stroke();
+                gctx.restore();
+
+                drawFruitGraphic(gctx, clampedX, DROP_Y, f.r, currentTier, 0, false, true);
+            }
+
+            // Onde d'urto
+            for (let i = shockwaves.length - 1; i >= 0; i--) {
+                const sw = shockwaves[i];
+                sw.r += (sw.maxR - sw.r) * Math.min(1, dt * 11);
+                sw.alpha -= dt * 2.1;
+                if (sw.alpha <= 0.02) {
+                    shockwaves.splice(i, 1);
+                    continue;
+                }
+                gctx.save();
+                gctx.beginPath();
+                gctx.arc(sw.x, sw.y, sw.r, 0, Math.PI * 2);
+                gctx.strokeStyle = sw.color;
+                gctx.globalAlpha = sw.alpha;
+                gctx.lineWidth = 4;
+                gctx.stroke();
+                gctx.restore();
+            }
+
+            // Disegno di tutti i frutti
+            for (const b of bodies) {
+                gctx.save();
+                gctx.translate(b.x, b.y);
+                gctx.scale(b.scale, b.scale);
+                drawFruitGraphic(gctx, 0, 0, b.r, b.tier, b.angle, b.locked, true, b.lockHp);
+                gctx.restore();
+            }
+
+            // Particelle esplosione / cristalli
+            for (let i = particles.length - 1; i >= 0; i--) {
+                const p = particles[i];
+                p.life -= dt;
+                if (p.life <= 0) {
+                    particles.splice(i, 1);
+                    continue;
+                }
+                p.vy += 420 * dt;
+                p.x += p.vx * dt;
+                p.y += p.vy * dt;
+                gctx.save();
+                gctx.globalAlpha = Math.max(0, p.life / p.maxLife);
+                gctx.fillStyle = p.color;
+                gctx.beginPath();
+                gctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+                gctx.fill();
+                gctx.restore();
+            }
+
+            // Testi fluttuanti (+punti, SBLOCCATO!, CATENA!)
+            for (let i = floatingTexts.length - 1; i >= 0; i--) {
+                const ft = floatingTexts[i];
+                ft.life -= dt;
+                if (ft.life <= 0) {
+                    floatingTexts.splice(i, 1);
+                    continue;
+                }
+                ft.y -= 48 * dt;
+                gctx.save();
+                gctx.globalAlpha = Math.min(1, (ft.life / ft.maxLife) * 1.4);
+                gctx.font = `900 ${ft.size}px Nunito, system-ui, sans-serif`;
+                gctx.textAlign = 'center';
+                gctx.lineWidth = 3.5;
+                gctx.strokeStyle = 'rgba(0, 0, 0, 0.55)';
+                gctx.strokeText(ft.text, ft.x, ft.y);
+                gctx.fillStyle = ft.color;
+                gctx.fillText(ft.text, ft.x, ft.y);
+                gctx.restore();
+            }
+
+            gctx.restore();
+        }
+
+        let lastTime = 0;
+        function mainLoop(timestamp) {
+            if (!lastTime) lastTime = timestamp;
+            const dt = Math.min(0.033, (timestamp - lastTime) / 1000);
+            lastTime = timestamp;
+
+            updateAndDrawBg(dt);
+            if (state === 'PLAYING' || state === 'LEVEL_CLEAR') {
+                stepPhysics(dt);
+            }
+            renderGame(dt);
+            requestAnimationFrame(mainLoop);
+        }
+
+        /* =========================================================================
+           12. EVENTI INPUT (MOUSE, TOUCH, GIROSCOPIO/SCOSSA E PULSANTI UI)
+           ========================================================================= */
+        // Applica una leggera spinta fisica ai frutti liberi quando si scuote il telefono o si preme 📳
+        function triggerFruitNudge(dirX = 0) {
+            if (state !== 'PLAYING' || nudgeCooldown > 0) return;
+            const freeFruits = bodies.filter(b => !b.locked);
+            if (freeFruits.length === 0) return;
+
+            audio.unlock();
+            nudgeCooldown = 1.6;
+            const sBtn = document.getElementById('shakeBtn');
+            if (sBtn) sBtn.style.opacity = '0.6';
+
+            for (const b of freeFruits) {
+                // I frutti più leggeri si muovono e saltellano di più rispetto a quelli pesanti
+                const mobility = Math.pow(1 / b.mass, 0.26);
+                const randX = dirX !== 0
+                    ? dirX * (70 + Math.random() * 60) * mobility
+                    : (Math.random() - 0.5) * 155 * mobility;
+                b.vx += randX;
+                b.vy -= (60 + Math.random() * 60) * mobility;
+                b.vAngle += (Math.random() - 0.5) * 4.8 * mobility;
+            }
+
+            audio.playNudge();
+            addShake(0.22, 5);
+            spawnText(W / 2, DANGER_Y + 26, '📳 SCOSSA!', currentSeason.vars['--accent-dark'], 16);
+        }
+
+        // Rilevamento scossa tramite accelerometro/giroscopio del telefono
+        function handleDeviceMotion(e) {
+            if (state !== 'PLAYING' || nudgeCooldown > 0) return;
+            const acc = e.accelerationIncludingGravity || e.acceleration;
+            if (!acc || (acc.x === null && acc.y === null && acc.z === null)) return;
+
+            const x = acc.x || 0;
+            const y = acc.y || 0;
+            const z = acc.z || 0;
+
+            if (lastAccel.x !== null) {
+                const dx = x - lastAccel.x;
+                const dy = y - lastAccel.y;
+                const dz = z - lastAccel.z;
+                const delta = Math.sqrt(dx * dx + dy * dy + dz * dz);
+
+                // Soglia calibrata per reagire a una scossa decisa senza attivarsi inclinando il telefono
+                if (delta > 15) {
+                    const dirX = Math.abs(dx) > 2 ? Math.sign(dx) : 0;
+                    triggerFruitNudge(dirX);
+                }
+            }
+            lastAccel = { x, y, z };
+        }
+
+        function attachMotionListener() {
+            if (motionListenerAttached || typeof window === 'undefined') return;
+            if ('DeviceMotionEvent' in window) {
+                window.addEventListener('devicemotion', handleDeviceMotion, { passive: true });
+                motionListenerAttached = true;
+            }
+        }
+
+        async function requestMotionAndNudge() {
+            audio.unlock();
+            try {
+                if (typeof DeviceMotionEvent !== 'undefined' && typeof DeviceMotionEvent.requestPermission === 'function') {
+                    const res = await DeviceMotionEvent.requestPermission();
+                    if (res === 'granted') {
+                        attachMotionListener();
+                    }
+                } else {
+                    attachMotionListener();
+                }
+            } catch (err) {
+                // Continua comunque permettendo la scossa manuale tramite pulsante
+            }
+            triggerFruitNudge(0);
+        }
+
+        function getArenaX(clientX) {
+            const rect = gameCanvas.getBoundingClientRect();
+            return ((clientX - rect.left) / rect.width) * W;
+        }
+
+        let isPointerDown = false;
+
+        gameCanvas.addEventListener('pointerdown', (e) => {
+            if (state !== 'PLAYING') return;
+            audio.unlock();
+            isPointerDown = true;
+            aimX = getArenaX(e.clientX);
+        });
+
+        gameCanvas.addEventListener('pointermove', (e) => {
+            if (state !== 'PLAYING') return;
+            aimX = getArenaX(e.clientX);
+        });
+
+        window.addEventListener('pointerup', (e) => {
+            if (!isPointerDown) return;
+            isPointerDown = false;
+            if (state === 'PLAYING') {
+                aimX = getArenaX(e.clientX);
+                dropCurrentFruit();
+            }
+        });
+
+        // Supporto tastiera opzionale (Frecce + Spazio)
+        window.addEventListener('keydown', (e) => {
+            if (state !== 'PLAYING') return;
+            if (e.key === 'ArrowLeft') {
+                aimX = Math.max(20, aimX - 18);
+            } else if (e.key === 'ArrowRight') {
+                aimX = Math.min(W - 20, aimX + 18);
+            } else if (e.key === ' ' || e.key === 'ArrowDown' || e.key === 'Enter') {
+                e.preventDefault();
+                dropCurrentFruit();
+            } else if (e.key === 's' || e.key === 'S') {
+                triggerFruitNudge(0);
+            }
+        });
+
+        document.getElementById('shakeBtn').addEventListener('click', requestMotionAndNudge);
+
+        document.getElementById('soundBtn').addEventListener('click', () => {
+            const on = audio.toggle();
+            document.getElementById('soundIcon').textContent = on ? '🔊' : '🔇';
+            document.getElementById('soundText').textContent = on ? 'Audio ON' : 'Audio OFF';
+        });
+
+        document.getElementById('restartBtn').addEventListener('click', startNewGame);
+        document.getElementById('retryBtn').addEventListener('click', startNewGame);
+
+        document.getElementById('testLevelBtn').addEventListener('click', () => {
+            audio.unlock();
+            level++;
+            saveRecords();
+            generateLevel(level);
+        });
+
+        document.getElementById('nextLevelBtn').addEventListener('click', () => {
+            audio.unlock();
+            if (autoNextTimeout) {
+                clearTimeout(autoNextTimeout);
+                autoNextTimeout = null;
+            }
+            level++;
+            saveRecords();
+            generateLevel(level);
+        });
+
+        window.addEventListener('resize', resizeCanvases);
+
+        window.onload = () => {
+            resizeCanvases();
+            buildEvolutionGuides();
+            generateLevel(1);
+            // Sui dispositivi Android/browser che non richiedono permesso esplicito attiva subito il sensore
+            if (typeof DeviceMotionEvent !== 'undefined' && typeof DeviceMotionEvent.requestPermission !== 'function') {
+                attachMotionListener();
+            }
+            requestAnimationFrame(mainLoop);
+        };
+    })();
+    </script>
+</body>
+</html>
