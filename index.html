@@ -59,7 +59,7 @@
             z-index: 1;
             width: 100%;
             height: 100dvh;
-            max-width: 1120px;
+            max-width: 1140px;
             margin: 0 auto;
             padding: 10px 12px;
             display: flex;
@@ -98,7 +98,7 @@
         }
 
         .brand-text h1 {
-            font-size: clamp(16px, 2.4vw, 22px);
+            font-size: clamp(15px, 2.3vw, 22px);
             font-weight: 800;
             line-height: 1.05;
             letter-spacing: -0.02em;
@@ -130,7 +130,7 @@
         .btn {
             border: none;
             border-radius: 12px;
-            padding: 7px 12px;
+            padding: 7px 11px;
             font-family: inherit;
             font-size: 13px;
             font-weight: 800;
@@ -139,11 +139,12 @@
             align-items: center;
             justify-content: center;
             gap: 5px;
-            transition: transform 0.1s ease, filter 0.15s ease, box-shadow 0.1s ease;
+            transition: transform 0.1s ease, filter 0.15s ease, box-shadow 0.15s ease, opacity 0.2s ease;
         }
 
-        .btn:hover { filter: brightness(1.05); }
-        .btn:active { transform: translateY(2px); }
+        .btn:hover:not(:disabled) { filter: brightness(1.05); }
+        .btn:active:not(:disabled) { transform: translateY(2px); }
+        .btn:disabled { opacity: 0.55; cursor: not-allowed; }
 
         .btn-primary {
             background: linear-gradient(180deg, var(--accent) 0%, var(--accent-dark) 100%);
@@ -158,12 +159,35 @@
             box-shadow: 0 3px 0 var(--panel-border);
         }
 
+        /* Countdown Scuoti sempre visibile (desktop e mobile) */
+        .shake-timer {
+            display: none;
+            font-variant-numeric: tabular-nums;
+            font-size: 12px;
+            font-weight: 900;
+            min-width: 18px;
+            text-align: center;
+            line-height: 1;
+        }
+
+        #shakeBtn.is-cooling {
+            opacity: 0.62;
+        }
+
+        #shakeBtn.is-cooling .shake-timer {
+            display: inline-block;
+        }
+
+        #shakeBtn.is-cooling .shake-label {
+            display: none;
+        }
+
         /* Area principale: griglia adattiva desktop / mobile */
         .main-grid {
             flex: 1;
             min-height: 0;
             display: grid;
-            grid-template-columns: 230px minmax(260px, 1fr) 230px;
+            grid-template-columns: 248px minmax(260px, 1fr) 226px;
             gap: 12px;
             align-items: stretch;
         }
@@ -175,30 +199,32 @@
             border-radius: 18px;
             box-shadow: 0 8px 20px var(--shadow-color);
             backdrop-filter: blur(8px);
-            padding: 12px;
+            padding: 10px 11px;
             display: flex;
             flex-direction: column;
-            gap: 10px;
+            gap: 8px;
         }
 
         .side-col {
             display: flex;
             flex-direction: column;
-            gap: 10px;
+            gap: 8px;
             min-height: 0;
+            overflow-y: auto;
+            padding-right: 1px;
         }
 
         .stat-grid {
             display: grid;
             grid-template-columns: 1fr 1fr;
-            gap: 8px;
+            gap: 6px;
         }
 
         .stat-box {
             background: rgba(255, 255, 255, 0.65);
             border: 1.5px solid var(--panel-border);
-            border-radius: 12px;
-            padding: 7px 9px;
+            border-radius: 11px;
+            padding: 5px 7px;
             text-align: center;
         }
 
@@ -207,7 +233,7 @@
         }
 
         .stat-label {
-            font-size: 10px;
+            font-size: 9.5px;
             font-weight: 800;
             text-transform: uppercase;
             letter-spacing: 0.05em;
@@ -216,7 +242,7 @@
         }
 
         .stat-value {
-            font-size: 19px;
+            font-size: 17px;
             font-weight: 900;
             color: var(--text-main);
             line-height: 1.15;
@@ -226,36 +252,198 @@
             color: var(--accent-dark);
         }
 
+        /* Barra avanzamento livello */
+        .progress-wrap {
+            display: flex;
+            flex-direction: column;
+            gap: 3px;
+        }
+
+        .progress-meta {
+            display: flex;
+            justify-content: space-between;
+            font-size: 10px;
+            font-weight: 800;
+            color: var(--text-muted);
+        }
+
+        .progress-track {
+            width: 100%;
+            height: 8px;
+            border-radius: 999px;
+            background: rgba(255, 255, 255, 0.72);
+            border: 1.5px solid var(--panel-border);
+            overflow: hidden;
+        }
+
+        .progress-fill {
+            height: 100%;
+            width: 0%;
+            border-radius: 999px;
+            background: linear-gradient(90deg, var(--accent), var(--accent-dark));
+            transition: width 0.25s ease;
+        }
+
+        .stall-pill {
+            display: none;
+            text-align: center;
+            font-size: 10px;
+            font-weight: 800;
+            color: #713f12;
+            background: #fef08a;
+            border: 1.5px solid #eab308;
+            border-radius: 999px;
+            padding: 2px 8px;
+            animation: softPulse 1s infinite alternate;
+        }
+        .stall-pill.show { display: block; }
+
+        @keyframes softPulse {
+            from { opacity: 0.85; transform: scale(0.99); }
+            to { opacity: 1; transform: scale(1.01); }
+        }
+
         /* Prossimo frutto */
         .next-box {
             display: flex;
-            flex-direction: column;
+            flex-direction: row;
             align-items: center;
-            justify-content: center;
-            gap: 4px;
+            justify-content: flex-start;
+            gap: 10px;
         }
 
         .next-canvas-wrap {
-            width: 72px;
-            height: 72px;
-            border-radius: 16px;
+            width: 60px;
+            height: 60px;
+            border-radius: 14px;
             background: rgba(255, 255, 255, 0.72);
             border: 2px solid var(--panel-border);
             display: flex;
             align-items: center;
             justify-content: center;
+            flex-shrink: 0;
         }
 
         #nextFruitCanvas {
-            width: 64px;
-            height: 64px;
+            width: 54px;
+            height: 54px;
             display: block;
+        }
+
+        .next-meta {
+            display: flex;
+            flex-direction: column;
+            gap: 2px;
+            min-width: 0;
         }
 
         .next-name {
             font-size: 13px;
             font-weight: 800;
             color: var(--text-main);
+        }
+
+        /* Pulsanti Poteri (Onda Sismica Combo & Frutto Fantasma 2048) */
+        .powers-panel {
+            display: flex;
+            flex-direction: column;
+            gap: 7px;
+        }
+
+        .power-btn {
+            position: relative;
+            width: 100%;
+            border: 2px solid var(--panel-border);
+            border-radius: 12px;
+            background: rgba(255, 255, 255, 0.78);
+            padding: 7px 9px;
+            text-align: left;
+            cursor: pointer;
+            font-family: inherit;
+            color: var(--text-main);
+            display: flex;
+            flex-direction: column;
+            gap: 4px;
+            transition: transform 0.1s ease, border-color 0.2s ease, box-shadow 0.2s ease, opacity 0.2s ease;
+        }
+
+        .power-btn:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+        }
+
+        .power-btn.ready-bomb {
+            border-color: #f59e0b;
+            background: linear-gradient(135deg, #fffbeb 0%, #fef3c7 100%);
+            box-shadow: 0 0 0 2px rgba(245, 158, 11, 0.22);
+        }
+
+        .power-btn.ready-ghost {
+            border-color: #06b6d4;
+            background: linear-gradient(135deg, #ecfeff 0%, #cffafe 100%);
+            box-shadow: 0 0 0 2px rgba(6, 182, 212, 0.25);
+        }
+
+        .power-btn.armed {
+            transform: scale(0.99);
+            box-shadow: 0 0 0 3px rgba(14, 165, 233, 0.55);
+            animation: softPulse 0.65s infinite alternate;
+        }
+
+        .power-btn.ready-bomb.armed {
+            box-shadow: 0 0 0 3px rgba(245, 158, 11, 0.6);
+        }
+
+        .power-row {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 6px;
+            width: 100%;
+            font-size: 12px;
+            font-weight: 800;
+        }
+
+        .power-badge {
+            font-size: 10px;
+            font-weight: 900;
+            padding: 1px 6px;
+            border-radius: 999px;
+            background: var(--badge-bg);
+            color: var(--text-main);
+        }
+
+        .power-btn.ready-bomb .power-badge {
+            background: #f59e0b;
+            color: #fff;
+        }
+
+        .power-btn.ready-ghost .power-badge {
+            background: #0891b2;
+            color: #fff;
+        }
+
+        .power-sub {
+            font-size: 9.5px;
+            font-weight: 700;
+            color: var(--text-muted);
+            line-height: 1.25;
+        }
+
+        .charge-track {
+            width: 100%;
+            height: 6px;
+            background: rgba(148, 163, 184, 0.26);
+            border-radius: 999px;
+            overflow: hidden;
+        }
+
+        .charge-fill {
+            height: 100%;
+            width: 0%;
+            border-radius: 999px;
+            background: linear-gradient(90deg, #fbbf24, #f97316);
+            transition: width 0.25s ease;
         }
 
         /* Contenitore Arena Centrale */
@@ -335,7 +523,7 @@
         .evo-list {
             display: grid;
             grid-template-columns: 1fr;
-            gap: 5px;
+            gap: 4px;
             overflow-y: auto;
             padding-right: 2px;
             flex: 1;
@@ -348,12 +536,12 @@
             background: rgba(255, 255, 255, 0.62);
             border: 1.5px solid var(--panel-border);
             border-radius: 10px;
-            padding: 4px 7px;
+            padding: 3px 7px;
         }
 
         .evo-item canvas {
-            width: 26px;
-            height: 26px;
+            width: 24px;
+            height: 24px;
             flex-shrink: 0;
         }
 
@@ -362,12 +550,12 @@
             justify-content: space-between;
             align-items: center;
             width: 100%;
-            font-size: 12px;
+            font-size: 11.5px;
             font-weight: 700;
         }
 
         .evo-val {
-            font-size: 11px;
+            font-size: 10.5px;
             font-weight: 800;
             color: var(--accent-dark);
             background: var(--badge-bg);
@@ -376,13 +564,28 @@
         }
 
         .tip-box {
-            font-size: 11px;
-            line-height: 1.35;
+            font-size: 10.2px;
+            line-height: 1.32;
             color: var(--text-muted);
             background: rgba(255, 255, 255, 0.55);
             border-radius: 10px;
-            padding: 7px 9px;
+            padding: 6px 8px;
             border: 1px dashed var(--panel-border);
+        }
+
+        .armor-legend {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 4px;
+            margin-top: 4px;
+        }
+
+        .legend-chip {
+            font-size: 9.5px;
+            font-weight: 800;
+            padding: 1px 5px;
+            border-radius: 999px;
+            border: 1px solid rgba(0, 0, 0, 0.14);
         }
 
         /* Overlay Modali (Livello Completato / Game Over) */
@@ -457,42 +660,83 @@
         }
 
         /* HUD compatto mobile */
-        .mobile-hud {
+        .mobile-hud-wrap {
             display: none;
-            gap: 6px;
+            flex-direction: column;
+            gap: 4px;
+            flex-shrink: 0;
+        }
+
+        .mobile-hud {
+            display: flex;
+            gap: 5px;
             align-items: center;
             justify-content: space-between;
-            flex-shrink: 0;
         }
 
         .mobile-pill {
             background: var(--panel-bg);
             border: 2px solid var(--panel-border);
-            border-radius: 12px;
-            padding: 4px 8px;
+            border-radius: 11px;
+            padding: 3px 6px;
             text-align: center;
             flex: 1;
         }
 
-        .mobile-pill .stat-label { font-size: 9px; }
-        .mobile-pill .stat-value { font-size: 14px; }
+        .mobile-pill .stat-label { font-size: 8.5px; }
+        .mobile-pill .stat-value { font-size: 13.5px; }
 
         .mobile-next {
             display: flex;
             align-items: center;
-            gap: 5px;
+            gap: 4px;
             background: var(--panel-bg);
             border: 2px solid var(--panel-border);
-            border-radius: 12px;
-            padding: 3px 8px;
+            border-radius: 11px;
+            padding: 2px 7px;
             flex-shrink: 0;
         }
 
         #mobileNextCanvas {
-            width: 30px;
-            height: 30px;
+            width: 28px;
+            height: 28px;
             display: block;
         }
+
+        .mobile-power-bar {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .mobile-progress-box {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            gap: 2px;
+        }
+
+        .m-power-btn {
+            border: 2px solid var(--panel-border);
+            background: var(--panel-bg);
+            color: var(--text-main);
+            border-radius: 10px;
+            padding: 3px 8px;
+            font-family: inherit;
+            font-size: 11px;
+            font-weight: 800;
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+            flex-shrink: 0;
+            cursor: pointer;
+        }
+
+        .m-power-btn:disabled { opacity: 0.55; }
+        .m-power-btn.ready-bomb { border-color: #f59e0b; background: #fef3c7; }
+        .m-power-btn.ready-ghost { border-color: #06b6d4; background: #cffafe; }
+        .m-power-btn.armed { box-shadow: 0 0 0 2px #0284c7; animation: softPulse 0.65s infinite alternate; }
+        .m-power-btn.ready-bomb.armed { box-shadow: 0 0 0 2px #d97706; }
 
         /* Barra evoluzione orizzontale compatta per mobile */
         .mobile-evo-bar {
@@ -516,8 +760,8 @@
         }
 
         .mobile-evo-chip canvas {
-            width: 22px;
-            height: 22px;
+            width: 21px;
+            height: 21px;
         }
 
         .mobile-evo-chip span {
@@ -530,7 +774,7 @@
         @media (max-width: 900px) {
             .app-shell {
                 padding: 6px 8px;
-                gap: 6px;
+                gap: 5px;
             }
             .main-grid {
                 grid-template-columns: 1fr;
@@ -538,7 +782,7 @@
             .side-col {
                 display: none;
             }
-            .mobile-hud {
+            .mobile-hud-wrap {
                 display: flex;
             }
             .mobile-evo-bar {
@@ -565,9 +809,10 @@
                 </div>
             </div>
             <div class="top-actions">
-                <button class="btn btn-secondary" id="shakeBtn" title="Scuoti i frutti (o agita il telefono)">
+                <button class="btn btn-secondary" id="shakeBtn" title="Scuoti i frutti (o agita il telefono, tasto S)">
                     <span>📳</span>
-                    <span class="btn-text-hide" id="shakeText">Scuoti</span>
+                    <span class="btn-text-hide shake-label" id="shakeLabel">Scuoti</span>
+                    <span class="shake-timer" id="shakeTimer"></span>
                 </button>
                 <button class="btn btn-secondary" id="soundBtn" title="Attiva o disattiva audio">
                     <span id="soundIcon">🔊</span>
@@ -585,22 +830,33 @@
         </header>
 
         <!-- HUD Compatto Mobile -->
-        <div class="mobile-hud">
-            <div class="mobile-pill">
-                <span class="stat-label">Livello</span>
-                <span class="stat-value" id="mLevel">1</span>
+        <div class="mobile-hud-wrap">
+            <div class="mobile-hud">
+                <div class="mobile-pill">
+                    <span class="stat-label">Livello</span>
+                    <span class="stat-value" id="mLevel">1</span>
+                </div>
+                <div class="mobile-pill">
+                    <span class="stat-label">Rimasti</span>
+                    <span class="stat-value highlight" id="mLocks">🔒 0</span>
+                </div>
+                <div class="mobile-pill">
+                    <span class="stat-label">Punti</span>
+                    <span class="stat-value" id="mScore">0</span>
+                </div>
+                <div class="mobile-next">
+                    <span class="stat-label" style="font-size:8.5px;">PROX</span>
+                    <canvas id="mobileNextCanvas" width="44" height="44"></canvas>
+                </div>
             </div>
-            <div class="mobile-pill">
-                <span class="stat-label">Rimasti</span>
-                <span class="stat-value highlight" id="mLocks">🔒 0</span>
-            </div>
-            <div class="mobile-pill">
-                <span class="stat-label">Punti</span>
-                <span class="stat-value" id="mScore">0</span>
-            </div>
-            <div class="mobile-next">
-                <span class="stat-label" style="font-size:9px;">PROX</span>
-                <canvas id="mobileNextCanvas" width="44" height="44"></canvas>
+            <div class="mobile-power-bar">
+                <div class="mobile-progress-box">
+                    <div class="progress-track" style="height:6px;">
+                        <div class="progress-fill" id="mProgressFill"></div>
+                    </div>
+                </div>
+                <button class="m-power-btn" id="mBombBtn" disabled>💣 <span id="mBombText">0%</span></button>
+                <button class="m-power-btn" id="mGhostBtn" disabled>👻 <span id="mGhostText">0</span></button>
             </div>
         </div>
 
@@ -624,27 +880,67 @@
                         </div>
                         <div class="stat-box">
                             <span class="stat-label">🏆 Max Pt</span>
-                            <span class="stat-value" id="dBestScore" style="font-size:15px;">0</span>
+                            <span class="stat-value" id="dBestScore" style="font-size:14px;">0</span>
                         </div>
                         <div class="stat-box">
                             <span class="stat-label">⭐ Max Lv</span>
-                            <span class="stat-value" id="dBestLevel" style="font-size:15px;">1</span>
+                            <span class="stat-value" id="dBestLevel" style="font-size:14px;">1</span>
                         </div>
                     </div>
+                    <div class="progress-wrap">
+                        <div class="progress-meta">
+                            <span id="dProgressText">Liberati: 0/0</span>
+                            <span id="dArmorText">Corazzati: 0</span>
+                        </div>
+                        <div class="progress-track">
+                            <div class="progress-fill" id="dProgressFill"></div>
+                        </div>
+                    </div>
+                    <div class="stall-pill" id="stallPill">✨ Risonanza attiva: ogni 2 fusioni incrina il fondo</div>
                 </div>
 
                 <div class="panel next-box">
-                    <span class="stat-label">Prossimo Frutto</span>
                     <div class="next-canvas-wrap">
                         <canvas id="nextFruitCanvas" width="80" height="80"></canvas>
                     </div>
-                    <span class="next-name" id="nextFruitName">Ciliegia (2)</span>
+                    <div class="next-meta">
+                        <span class="stat-label">Prossimo Frutto</span>
+                        <span class="next-name" id="nextFruitName">Ciliegia (2)</span>
+                    </div>
+                </div>
+
+                <div class="panel powers-panel">
+                    <button class="power-btn" id="dBombBtn" disabled>
+                        <div class="power-row">
+                            <span>💣 Onda Sismica [B]</span>
+                            <span class="power-badge" id="dBombBadge">0%</span>
+                        </div>
+                        <div class="charge-track">
+                            <div class="charge-fill" id="dBombFill"></div>
+                        </div>
+                        <span class="power-sub">Si carica con fusioni e catene. All'impatto colpisce fino a 4 sigilli e smuove i tappi.</span>
+                    </button>
+
+                    <button class="power-btn" id="dGhostBtn" disabled>
+                        <div class="power-row">
+                            <span>👻 Fantasma [G]</span>
+                            <span class="power-badge" id="dGhostBadge">x0</span>
+                        </div>
+                        <span class="power-sub">Si ottiene creando l'<strong>Anguria (2048)</strong>. Attraversa i frutti liberi e colpisce il fondo (-2 HP).</span>
+                    </button>
                 </div>
 
                 <div class="panel">
                     <div class="tip-box">
-                        <strong>Come si gioca:</strong><br>
-                        Colpisci i frutti <strong>bloccati 🔒</strong> con lo stesso valore per romperli subito. Le fusioni vicine <strong>incrinano</strong> i sigilli adiacenti e al colpo successivo li <strong>sbloccano</strong> a catena! <strong>Agita il telefono</strong> (o premi 📳) per muovere leggermente i frutti.
+                        <strong>Sigilli multi-onda:</strong> un colpo dello stesso valore rompe subito il frutto. Le onde d'urto scendono di 1 carica (più grandi sono le fusioni, più vanno in profondità).
+                        <div class="armor-legend">
+                            <span class="legend-chip" style="background:#fef08a;">⚡ 1</span>
+                            <span class="legend-chip" style="background:#ffffff;">🔒 2</span>
+                            <span class="legend-chip" style="background:#e2e8f0;">3</span>
+                            <span class="legend-chip" style="background:#fde047;">4</span>
+                            <span class="legend-chip" style="background:#e9d5ff;">5</span>
+                            <span class="legend-chip" style="background:#fecaca;">6</span>
+                        </div>
                     </div>
                 </div>
             </aside>
@@ -723,7 +1019,7 @@
         'use strict';
 
         /* =========================================================================
-           1. DEFINIZIONE DEI 11 FRUTTI PROGRESSIVI (VALORI RADDOPPIATI 2 -> 2048)
+           1. DEFINIZIONE DEGLI 11 FRUTTI PROGRESSIVI (VALORI RADDOPPIATI 2 -> 2048)
            ========================================================================= */
         const FRUITS = [
             { tier: 0,  name: 'Ciliegia',  val: 2,    r: 16, c1: '#ff5c77', c2: '#c9184a', stroke: '#800f2f', type: 'cherry' },
@@ -842,7 +1138,7 @@
         ];
 
         /* =========================================================================
-           3. MOTORE AUDIO PROCEDURALE (WEB AUDIO API) - 11 SUONI UNICI PER FRUTTO
+           3. MOTORE AUDIO PROCEDURALE (WEB AUDIO API)
            ========================================================================= */
         class AudioEngine {
             constructor() {
@@ -869,8 +1165,7 @@
                 return this.enabled;
             }
 
-            // Suono morbido di lancio frutto
-            playDrop() {
+            playDrop(isGhost = false) {
                 if (!this.enabled) return;
                 this.unlock();
                 if (!this.ctx) return;
@@ -878,17 +1173,27 @@
                 const osc = this.ctx.createOscillator();
                 const gain = this.ctx.createGain();
                 osc.type = 'sine';
-                osc.frequency.setValueAtTime(360, now);
-                osc.frequency.exponentialRampToValueAtTime(160, now + 0.09);
-                gain.gain.setValueAtTime(0.14, now);
-                gain.gain.exponentialRampToValueAtTime(0.001, now + 0.1);
-                osc.connect(gain);
-                gain.connect(this.ctx.destination);
-                osc.start(now);
-                osc.stop(now + 0.1);
+                if (isGhost) {
+                    osc.frequency.setValueAtTime(720, now);
+                    osc.frequency.exponentialRampToValueAtTime(340, now + 0.18);
+                    gain.gain.setValueAtTime(0.11, now);
+                    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.19);
+                    osc.connect(gain);
+                    gain.connect(this.ctx.destination);
+                    osc.start(now);
+                    osc.stop(now + 0.2);
+                } else {
+                    osc.frequency.setValueAtTime(360, now);
+                    osc.frequency.exponentialRampToValueAtTime(160, now + 0.09);
+                    gain.gain.setValueAtTime(0.14, now);
+                    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.1);
+                    osc.connect(gain);
+                    gain.connect(this.ctx.destination);
+                    osc.start(now);
+                    osc.stop(now + 0.1);
+                }
             }
 
-            // Suono cristallino di rottura blocco sigillato
             playShatter(chain = 1) {
                 if (!this.enabled) return;
                 this.unlock();
@@ -929,26 +1234,68 @@
                 });
             }
 
-            // Suono secco di incrinatura sigillo (primo stadio prima dello sblocco)
-            playCrack() {
+            playCrack(remainingHp = 1) {
                 if (!this.enabled) return;
                 this.unlock();
                 if (!this.ctx) return;
                 const now = this.ctx.currentTime;
                 const osc = this.ctx.createOscillator();
                 const g = this.ctx.createGain();
-                osc.type = 'triangle';
-                osc.frequency.setValueAtTime(1180, now);
-                osc.frequency.exponentialRampToValueAtTime(520, now + 0.065);
-                g.gain.setValueAtTime(0.14, now);
-                g.gain.exponentialRampToValueAtTime(0.001, now + 0.07);
+                osc.type = remainingHp >= 2 ? 'square' : 'triangle';
+                const startF = remainingHp >= 2 ? 920 : 1180;
+                const endF = remainingHp >= 2 ? 410 : 520;
+                osc.frequency.setValueAtTime(startF, now);
+                osc.frequency.exponentialRampToValueAtTime(endF, now + 0.065);
+                g.gain.setValueAtTime(remainingHp >= 2 ? 0.075 : 0.14, now);
+                g.gain.exponentialRampToValueAtTime(0.001, now + 0.075);
                 osc.connect(g);
                 g.connect(this.ctx.destination);
                 osc.start(now);
-                osc.stop(now + 0.075);
+                osc.stop(now + 0.08);
             }
 
-            // Suono soffice di scossa frutti (giroscopio / pulsante Scuoti)
+            playBombBlast() {
+                if (!this.enabled) return;
+                this.unlock();
+                if (!this.ctx) return;
+                const now = this.ctx.currentTime;
+
+                const osc = this.ctx.createOscillator();
+                const g = this.ctx.createGain();
+                osc.type = 'sawtooth';
+                osc.frequency.setValueAtTime(145, now);
+                osc.frequency.exponentialRampToValueAtTime(38, now + 0.28);
+                g.gain.setValueAtTime(0.24, now);
+                g.gain.exponentialRampToValueAtTime(0.001, now + 0.30);
+                const filter = this.ctx.createBiquadFilter();
+                filter.type = 'lowpass';
+                filter.frequency.value = 520;
+                osc.connect(filter);
+                filter.connect(g);
+                g.connect(this.ctx.destination);
+                osc.start(now);
+                osc.stop(now + 0.31);
+            }
+
+            playGhostUnlock() {
+                if (!this.enabled) return;
+                this.unlock();
+                if (!this.ctx) return;
+                const now = this.ctx.currentTime;
+                [587.3, 880, 1174.7, 1568].forEach((freq, i) => {
+                    const osc = this.ctx.createOscillator();
+                    const g = this.ctx.createGain();
+                    osc.type = 'sine';
+                    osc.frequency.setValueAtTime(freq, now + i * 0.06);
+                    g.gain.setValueAtTime(0.12, now + i * 0.06);
+                    g.gain.exponentialRampToValueAtTime(0.001, now + i * 0.06 + 0.36);
+                    osc.connect(g);
+                    g.connect(this.ctx.destination);
+                    osc.start(now + i * 0.06);
+                    osc.stop(now + i * 0.06 + 0.38);
+                });
+            }
+
             playNudge() {
                 if (!this.enabled) return;
                 this.unlock();
@@ -969,7 +1316,6 @@
                 });
             }
 
-            // Suono di fusione UNICO per ciascuno degli 11 frutti + pitch ascendente combo
             playFruitMerge(tier, chain = 1) {
                 if (!this.enabled) return;
                 this.unlock();
@@ -995,48 +1341,46 @@
                 };
 
                 switch (tier) {
-                    case 0: // Ciliegia: pop morbido
-                        playTone('sine', 420, 680, 0, 0.09, 0.18);
-                        break;
-                    case 1: // Fragola: doppio blip dolce
+                    case 0: playTone('sine', 420, 680, 0, 0.09, 0.18); break;
+                    case 1:
                         playTone('triangle', 520, 620, 0, 0.08, 0.16);
                         playTone('sine', 740, 880, 0.05, 0.09, 0.14);
                         break;
-                    case 2: // Uva: campanella cristallina
+                    case 2:
                         playTone('sine', 880, 880, 0, 0.22, 0.15);
                         playTone('triangle', 1760, 1760, 0, 0.14, 0.08);
                         break;
-                    case 3: // Mandarino: percussione brillante agrumata
+                    case 3:
                         playTone('triangle', 392, 587, 0, 0.12, 0.20);
                         playTone('sine', 784, 784, 0.03, 0.12, 0.10);
                         break;
-                    case 4: // Mela: marimba calda
+                    case 4:
                         playTone('sine', 330, 330, 0, 0.18, 0.22);
                         playTone('sine', 1320, 1320, 0, 0.05, 0.08);
                         break;
-                    case 5: // Pera: flauto/campana morbida
+                    case 5:
                         playTone('sine', 440, 494, 0, 0.20, 0.18);
                         playTone('triangle', 659, 659, 0.04, 0.18, 0.11);
                         break;
-                    case 6: // Pesca: bicordo caldo di arpa
+                    case 6:
                         playTone('triangle', 349, 349, 0, 0.26, 0.16);
                         playTone('sine', 523, 523, 0.05, 0.24, 0.15);
                         break;
-                    case 7: // Ananas: arpeggio tropicale 3 note
+                    case 7:
                         playTone('triangle', 523, 523, 0, 0.14, 0.15);
                         playTone('triangle', 659, 659, 0.05, 0.14, 0.15);
                         playTone('sine', 784, 988, 0.10, 0.18, 0.16);
                         break;
-                    case 8: // Melone: pad brillante + campana
+                    case 8:
                         playTone('sine', 293, 293, 0, 0.30, 0.18);
                         playTone('triangle', 440, 440, 0.03, 0.28, 0.14);
                         playTone('sine', 880, 1174, 0.07, 0.22, 0.11);
                         break;
-                    case 9: // Cocco: colpo cavo percussivo + risonanza
+                    case 9:
                         playTone('triangle', 220, 145, 0, 0.12, 0.24);
                         playTone('sine', 330, 495, 0.04, 0.24, 0.16);
                         break;
-                    case 10: // Anguria: accordo maestoso + basso profondo
+                    case 10:
                     default:
                         playTone('sine', 130.8, 130.8, 0, 0.45, 0.26);
                         playTone('triangle', 261.6, 261.6, 0.02, 0.40, 0.18);
@@ -1046,14 +1390,12 @@
                 }
             }
 
-            // Suono celebrativo cambio livello
             playLevelClear() {
                 if (!this.enabled) return;
                 this.unlock();
                 if (!this.ctx) return;
                 const now = this.ctx.currentTime;
-                const notes = [523.25, 659.25, 783.99, 1046.5];
-                notes.forEach((freq, i) => {
+                [523.25, 659.25, 783.99, 1046.5].forEach((freq, i) => {
                     const osc = this.ctx.createOscillator();
                     const g = this.ctx.createGain();
                     osc.type = 'triangle';
@@ -1067,7 +1409,6 @@
                 });
             }
 
-            // Suono Game Over
             playGameOver() {
                 if (!this.enabled) return;
                 this.unlock();
@@ -1091,15 +1432,35 @@
         const audio = new AudioEngine();
 
         /* =========================================================================
-           4. COSTANTI DI GIOCO E STATO GLOBALE
+           4. HELPER SICURI LOCALSTORAGE, COSTANTI DI GIOCO E STATO GLOBALE
            ========================================================================= */
+        function safeStorageGet(key, fallback) {
+            try {
+                const val = window.localStorage.getItem(key);
+                return val !== null ? val : fallback;
+            } catch (e) {
+                return fallback;
+            }
+        }
+
+        function safeStorageSet(key, value) {
+            try {
+                window.localStorage.setItem(key, String(value));
+            } catch (e) {
+                // Ignora errori se localStorage è bloccato (es. navigazione privata restrittiva o sandbox)
+            }
+        }
+
         const W = 420;
         const H = 600;
         const DANGER_Y = 104;
         const DROP_Y = 48;
         const GRAVITY = 1080;
         const SUBSTEPS = 8;
-        const DANGER_LIMIT = 2.6; // Secondi prima del Game Over
+        const DANGER_LIMIT = 2.6;
+        const NUDGE_COOLDOWN_TIME = 2.2;
+        const BOMB_RADIUS = 112;
+        const STALL_DROPS_THRESHOLD = 5;
 
         const gameCanvas = document.getElementById('gameCanvas');
         const gctx = gameCanvas.getContext('2d');
@@ -1117,19 +1478,21 @@
         const brandIcon = document.getElementById('brandIcon');
         const levelClearOverlay = document.getElementById('levelClearOverlay');
         const gameOverOverlay = document.getElementById('gameOverOverlay');
+        const stallPill = document.getElementById('stallPill');
+        const shakeBtn = document.getElementById('shakeBtn');
+        const shakeTimer = document.getElementById('shakeTimer');
 
         let currentSeasonIndex = -1;
         let currentSeason = SEASONS[0];
 
         let level = 1;
         let score = 0;
-        let bestScore = parseInt(localStorage.getItem('fb_inf_bestScore') || '0', 10);
-        let bestLevel = parseInt(localStorage.getItem('fb_inf_bestLevel') || '1', 10);
+        let bestScore = parseInt(safeStorageGet('fb_inf_bestScore', '0'), 10) || 0;
+        let bestLevel = parseInt(safeStorageGet('fb_inf_bestLevel', '1'), 10) || 1;
 
         let bodies = [];
         let nextBodyId = 1;
         let totalLockedInLevel = 0;
-        let unlockedInLevel = 0;
         let autoNextTimeout = null;
 
         let currentTier = 0;
@@ -1139,6 +1502,13 @@
         let dropCooldown = 0;
         let state = 'PLAYING'; // PLAYING | LEVEL_CLEAR | GAME_OVER
 
+        // Poteri & Anti-stallo
+        let comboCharge = 0;         // 0..100 per Onda Sismica
+        let ghostCharges = 0;        // Cariche Frutto Fantasma (da Anguria 2048)
+        let armedPower = null;       // null | 'bomb' | 'ghost'
+        let dropsSinceLastSealHit = 0;
+        let mergesSinceStallTick = 0;
+
         let dangerTimer = 0;
         let chainCount = 0;
         let maxChainInLevel = 1;
@@ -1147,12 +1517,30 @@
         let shakeTime = 0;
         let shakeAmp = 0;
         let nudgeCooldown = 0;
+        let lastNudgeDisplaySec = 0;
         let motionListenerAttached = false;
         let lastAccel = { x: null, y: null, z: null };
+
         let particles = [];
         let floatingTexts = [];
         let shockwaves = [];
+        let energyBeams = [];
         let bgParticles = [];
+
+        function updateShakeButton(cooldownSec) {
+            const sec = Math.ceil(Math.max(0, cooldownSec));
+            if (sec === lastNudgeDisplaySec && (sec === 0) === !shakeBtn.classList.contains('is-cooling')) {
+                return;
+            }
+            lastNudgeDisplaySec = sec;
+            if (sec > 0) {
+                shakeBtn.classList.add('is-cooling');
+                shakeTimer.textContent = `${sec}s`;
+            } else {
+                shakeBtn.classList.remove('is-cooling');
+                shakeTimer.textContent = '';
+            }
+        }
 
         /* =========================================================================
            5. GESTIONE STAGIONI E PARTICELLE AMBIENTALI DI SFONDO
@@ -1223,19 +1611,16 @@
                 bctx.globalAlpha = p.alpha;
 
                 if (sId === 'spring') {
-                    // Petalo di ciliegio
                     bctx.fillStyle = '#f9a8d4';
                     bctx.beginPath();
                     bctx.ellipse(0, 0, p.size * 0.9, p.size * 0.48, 0, 0, Math.PI * 2);
                     bctx.fill();
                 } else if (sId === 'summer') {
-                    // Scintilla / bollicina dorata
                     bctx.fillStyle = '#fde047';
                     bctx.beginPath();
                     bctx.arc(0, 0, p.size * 0.45, 0, Math.PI * 2);
                     bctx.fill();
                 } else if (sId === 'autumn') {
-                    // Foglia autunnale
                     bctx.fillStyle = p.size > 9 ? '#ea580c' : '#f59e0b';
                     bctx.beginPath();
                     bctx.moveTo(0, -p.size);
@@ -1243,7 +1628,6 @@
                     bctx.quadraticCurveTo(-p.size * 0.8, 0, 0, -p.size);
                     bctx.fill();
                 } else {
-                    // Fiocco di neve
                     bctx.strokeStyle = '#ffffff';
                     bctx.lineWidth = 1.8;
                     for (let k = 0; k < 3; k++) {
@@ -1259,28 +1643,107 @@
         }
 
         /* =========================================================================
-           6. RENDERING PROCEDURALE DEI FRUTTI + SIGILLO CRISTALLINO
+           6. RENDERING PROCEDURALE DEI FRUTTI + ARMATURE CRISTALLINE MULTI-HP
            ========================================================================= */
-        function drawFruitGraphic(ctx, x, y, r, tier, angle = 0, locked = false, showVal = true, lockHp = 2) {
+        function getShellPalette(lockHp) {
+            if (lockHp <= 1) {
+                return { fill: 'rgba(255, 255, 255, 0.28)', stroke: '#f59e0b', badgeBg: '#fef08a', badgeText: '#422006', width: 2.2, double: false };
+            }
+            if (lockHp === 2) {
+                return { fill: currentSeason.shellFill, stroke: currentSeason.shellStroke, badgeBg: '#ffffff', badgeText: '#1f2937', width: 2.6, double: false };
+            }
+            if (lockHp === 3) {
+                return { fill: 'rgba(203, 213, 225, 0.50)', stroke: '#475569', badgeBg: '#e2e8f0', badgeText: '#0f172a', width: 3.0, double: true };
+            }
+            if (lockHp === 4) {
+                return { fill: 'rgba(253, 224, 71, 0.44)', stroke: '#b45309', badgeBg: '#fde047', badgeText: '#451a03', width: 3.2, double: true };
+            }
+            if (lockHp === 5) {
+                return { fill: 'rgba(192, 132, 252, 0.45)', stroke: '#581c87', badgeBg: '#e9d5ff', badgeText: '#3b0764', width: 3.4, double: true };
+            }
+            return { fill: 'rgba(248, 113, 113, 0.46)', stroke: '#7f1d1d', badgeBg: '#fecaca', badgeText: '#450a0a', width: 3.6, double: true };
+        }
+
+        function drawOctagonPath(ctx, radius) {
+            ctx.beginPath();
+            const sides = 8;
+            for (let i = 0; i < sides; i++) {
+                const a = (i / sides) * Math.PI * 2 + Math.PI / 8;
+                const px = Math.cos(a) * radius;
+                const py = Math.sin(a) * radius;
+                if (i === 0) ctx.moveTo(px, py);
+                else ctx.lineTo(px, py);
+            }
+            ctx.closePath();
+        }
+
+        function drawFruitGraphic(ctx, x, y, r, tier, angle = 0, locked = false, showVal = true, lockHp = 2, maxLockHp = 2, opts = null) {
             const f = FRUITS[tier];
+            const isGhost = opts && opts.isGhost;
+            const isBomb = opts && opts.isBomb;
+            const isTargetHighlight = opts && opts.isTargetHighlight;
+
             ctx.save();
             ctx.translate(x, y);
+
+            if (isGhost) {
+                ctx.globalAlpha = 0.72;
+                ctx.save();
+                ctx.beginPath();
+                ctx.arc(0, 0, r + 5 + Math.sin(performance.now() * 0.01) * 1.8, 0, Math.PI * 2);
+                ctx.fillStyle = 'rgba(34, 211, 238, 0.25)';
+                ctx.fill();
+                ctx.strokeStyle = '#06b6d4';
+                ctx.lineWidth = 2.5;
+                ctx.setLineDash([5, 4]);
+                ctx.stroke();
+                ctx.restore();
+            }
+
+            if (isBomb) {
+                ctx.save();
+                const pulse = 4 + Math.sin(performance.now() * 0.015) * 2.5;
+                ctx.beginPath();
+                ctx.arc(0, 0, r + pulse, 0, Math.PI * 2);
+                ctx.fillStyle = 'rgba(249, 115, 22, 0.25)';
+                ctx.fill();
+                ctx.strokeStyle = '#ea580c';
+                ctx.lineWidth = 3;
+                ctx.stroke();
+                ctx.restore();
+            }
+
+            if (isTargetHighlight) {
+                ctx.save();
+                const pulse = 5 + Math.sin(performance.now() * 0.012) * 2.2;
+                ctx.beginPath();
+                ctx.arc(0, 0, r + pulse, 0, Math.PI * 2);
+                ctx.strokeStyle = '#22d3ee';
+                ctx.lineWidth = 3;
+                ctx.stroke();
+                ctx.restore();
+            }
+
             ctx.rotate(angle);
 
-            // Corpo sferico con gradiente radiale
             const grad = ctx.createRadialGradient(-r * 0.3, -r * 0.3, r * 0.1, 0, 0, r);
-            grad.addColorStop(0, f.c1);
-            grad.addColorStop(1, f.c2);
+            if (isGhost) {
+                grad.addColorStop(0, '#cffafe');
+                grad.addColorStop(0.55, f.c1);
+                grad.addColorStop(1, '#0891b2');
+            } else {
+                grad.addColorStop(0, f.c1);
+                grad.addColorStop(1, f.c2);
+            }
 
             ctx.beginPath();
             ctx.arc(0, 0, r, 0, Math.PI * 2);
             ctx.fillStyle = grad;
             ctx.fill();
             ctx.lineWidth = Math.max(1.5, r * 0.065);
-            ctx.strokeStyle = f.stroke;
+            ctx.strokeStyle = isGhost ? '#0e7490' : (isBomb ? '#9a3412' : f.stroke);
             ctx.stroke();
 
-            // Dettagli specifici per frutto
             if (f.type === 'watermelon') {
                 ctx.strokeStyle = 'rgba(5, 46, 22, 0.45)';
                 ctx.lineWidth = Math.max(2, r * 0.09);
@@ -1314,29 +1777,26 @@
                 ctx.stroke();
             }
 
-            // Picciolo e fogliolina in alto (per frutti più grandi o in anteprima)
             if (r >= 15) {
                 ctx.beginPath();
                 ctx.moveTo(0, -r * 0.88);
                 ctx.quadraticCurveTo(r * 0.08, -r * 1.12, r * 0.16, -r * 1.15);
-                ctx.strokeStyle = '#4d7c0f';
+                ctx.strokeStyle = isGhost ? '#0891b2' : '#4d7c0f';
                 ctx.lineWidth = Math.max(1.8, r * 0.09);
                 ctx.lineCap = 'round';
                 ctx.stroke();
 
-                ctx.fillStyle = '#22c55e';
+                ctx.fillStyle = isGhost ? '#67e8f9' : '#22c55e';
                 ctx.beginPath();
                 ctx.ellipse(r * 0.22, -r * 0.94, r * 0.24, r * 0.12, -0.45, 0, Math.PI * 2);
                 ctx.fill();
             }
 
-            // Riflesso lucido in alto a sinistra
             ctx.fillStyle = 'rgba(255, 255, 255, 0.36)';
             ctx.beginPath();
             ctx.ellipse(-r * 0.34, -r * 0.34, r * 0.26, r * 0.14, -0.6, 0, Math.PI * 2);
             ctx.fill();
 
-            // Faccina kawaii
             if (r >= 14) {
                 const eyeY = -r * 0.08;
                 const eyeX = r * 0.26;
@@ -1353,7 +1813,6 @@
                 ctx.arc(eyeX - eyeR * 0.3, eyeY - eyeR * 0.3, eyeR * 0.35, 0, Math.PI * 2);
                 ctx.fill();
 
-                // Sorriso
                 ctx.strokeStyle = '#2b1a1e';
                 ctx.lineWidth = Math.max(1.2, r * 0.06);
                 ctx.beginPath();
@@ -1361,7 +1820,6 @@
                 ctx.stroke();
             }
 
-            // Numero valore (ruotato dritto rispetto all'arena per leggibilità)
             if (showVal) {
                 ctx.rotate(-angle);
                 const fontSize = Math.max(10, Math.min(22, Math.floor(r * 0.56)));
@@ -1374,60 +1832,87 @@
                 ctx.strokeText(String(f.val), 0, valY);
                 ctx.fillStyle = '#ffffff';
                 ctx.fillText(String(f.val), 0, valY);
+                ctx.rotate(angle);
             }
 
-            // Guscio cristallino stagionale per frutti bloccati
             if (locked) {
-                ctx.beginPath();
-                const sides = 8;
-                for (let i = 0; i < sides; i++) {
-                    const a = (i / sides) * Math.PI * 2 + Math.PI / 8;
-                    const rr = r + 3.5;
-                    const px = Math.cos(a) * rr;
-                    const py = Math.sin(a) * rr;
-                    if (i === 0) ctx.moveTo(px, py);
-                    else ctx.lineTo(px, py);
-                }
-                ctx.closePath();
-                ctx.fillStyle = lockHp <= 1 ? 'rgba(255, 255, 255, 0.28)' : currentSeason.shellFill;
+                const pal = getShellPalette(lockHp);
+                drawOctagonPath(ctx, r + 3.5);
+                ctx.fillStyle = pal.fill;
                 ctx.fill();
-                ctx.lineWidth = lockHp <= 1 ? 2.2 : 2.6;
-                ctx.strokeStyle = currentSeason.shellStroke;
+                ctx.lineWidth = pal.width;
+                ctx.strokeStyle = pal.stroke;
+
                 if (lockHp <= 1) {
                     ctx.save();
                     ctx.setLineDash([5, 3]);
                     ctx.stroke();
                     ctx.restore();
-
-                    // Linee di crepa ben visibili sul sigillo incrinato
-                    ctx.beginPath();
-                    ctx.moveTo(-r * 0.55, -r * 0.45);
-                    ctx.lineTo(-r * 0.12, -r * 0.05);
-                    ctx.lineTo(-r * 0.35, r * 0.48);
-                    ctx.moveTo(-r * 0.12, -r * 0.05);
-                    ctx.lineTo(r * 0.45, r * 0.22);
-                    ctx.strokeStyle = 'rgba(255, 255, 255, 0.92)';
-                    ctx.lineWidth = 2.2;
-                    ctx.stroke();
                 } else {
                     ctx.stroke();
                 }
 
-                // Badge lucchetto in alto a destra
+                if (pal.double) {
+                    drawOctagonPath(ctx, r + 0.5);
+                    ctx.lineWidth = 1.6;
+                    ctx.strokeStyle = 'rgba(255, 255, 255, 0.82)';
+                    ctx.stroke();
+                }
+
+                const damageTaken = Math.max(0, maxLockHp - lockHp);
+                if (damageTaken > 0 || lockHp <= 1) {
+                    ctx.beginPath();
+                    ctx.moveTo(-r * 0.55, -r * 0.45);
+                    ctx.lineTo(-r * 0.12, -r * 0.05);
+                    ctx.lineTo(-r * 0.35, r * 0.48);
+                    if (lockHp <= 1 || damageTaken >= 2) {
+                        ctx.moveTo(-r * 0.12, -r * 0.05);
+                        ctx.lineTo(r * 0.45, r * 0.22);
+                    }
+                    if (lockHp <= 1 && damageTaken >= 2) {
+                        ctx.moveTo(r * 0.12, -r * 0.62);
+                        ctx.lineTo(-r * 0.12, -r * 0.05);
+                    }
+                    ctx.strokeStyle = 'rgba(255, 255, 255, 0.92)';
+                    ctx.lineWidth = lockHp <= 1 ? 2.2 : 1.7;
+                    ctx.stroke();
+                }
+
+                ctx.rotate(-angle);
                 const bx = r * 0.62;
                 const by = -r * 0.62;
-                ctx.fillStyle = lockHp <= 1 ? '#fef08a' : '#ffffff';
+                const badgeR = Math.max(8.5, r * 0.28);
+                ctx.fillStyle = pal.badgeBg;
                 ctx.beginPath();
-                ctx.arc(bx, by, Math.max(8, r * 0.28), 0, Math.PI * 2);
+                ctx.arc(bx, by, badgeR, 0, Math.PI * 2);
                 ctx.fill();
-                ctx.lineWidth = 1.6;
-                ctx.strokeStyle = currentSeason.shellStroke;
+                ctx.lineWidth = 1.8;
+                ctx.strokeStyle = pal.stroke;
                 ctx.stroke();
 
-                ctx.font = `${Math.max(9, Math.floor(r * 0.34))}px sans-serif`;
+                const badgeTxt = lockHp <= 1 ? '⚡' : (lockHp === 2 ? '🔒' : String(lockHp));
+                ctx.font = `900 ${Math.max(9.5, Math.floor(badgeR * 1.15))}px Nunito, system-ui, sans-serif`;
                 ctx.textAlign = 'center';
                 ctx.textBaseline = 'middle';
-                ctx.fillText(lockHp <= 1 ? '⚡' : '🔒', bx, by + 0.5);
+                ctx.fillStyle = pal.badgeText;
+                ctx.fillText(badgeTxt, bx, by + 0.5);
+            } else if (isGhost || isBomb) {
+                ctx.rotate(-angle);
+                const bx = r * 0.58;
+                const by = -r * 0.58;
+                const badgeR = Math.max(8.5, r * 0.30);
+                ctx.globalAlpha = 1;
+                ctx.fillStyle = isGhost ? '#cffafe' : '#ffedd5';
+                ctx.beginPath();
+                ctx.arc(bx, by, badgeR, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.lineWidth = 1.6;
+                ctx.strokeStyle = isGhost ? '#0891b2' : '#ea580c';
+                ctx.stroke();
+                ctx.font = `${Math.max(9, Math.floor(badgeR * 1.05))}px sans-serif`;
+                ctx.textAlign = 'center';
+                ctx.textBaseline = 'middle';
+                ctx.fillText(isGhost ? '👻' : '💣', bx, by + 0.5);
             }
 
             ctx.restore();
@@ -1440,31 +1925,27 @@
             mEvoBar.innerHTML = '';
 
             FRUITS.forEach((f) => {
-                // Voce desktop
                 const item = document.createElement('div');
                 item.className = 'evo-item';
                 const c = document.createElement('canvas');
                 c.width = 44;
                 c.height = 44;
-                const cctx = c.getContext('2d');
-                drawFruitGraphic(cctx, 22, 23, 15, f.tier, 0, false, false);
+                drawFruitGraphic(c.getContext('2d'), 22, 23, 15, f.tier, 0, false, false);
 
                 const info = document.createElement('div');
                 info.className = 'evo-info';
-                info.innerHTML = `<span>${f.name}</span><span class="evo-val">${f.val}</span>`;
+                info.innerHTML = `<span>${f.name}${f.tier === 10 ? ' 👻' : ''}</span><span class="evo-val">${f.val}</span>`;
 
                 item.appendChild(c);
                 item.appendChild(info);
                 evoList.appendChild(item);
 
-                // Chip mobile
                 const chip = document.createElement('div');
                 chip.className = 'mobile-evo-chip';
                 const mc = document.createElement('canvas');
                 mc.width = 36;
                 mc.height = 36;
-                const mcctx = mc.getContext('2d');
-                drawFruitGraphic(mcctx, 18, 19, 12, f.tier, 0, false, false);
+                drawFruitGraphic(mc.getContext('2d'), 18, 19, 12, f.tier, 0, false, false);
                 const sp = document.createElement('span');
                 sp.textContent = f.val;
                 chip.appendChild(mc);
@@ -1476,7 +1957,7 @@
         function drawNextPreviews() {
             const f = FRUITS[nextTier];
             nctx.clearRect(0, 0, nextCanvas.width, nextCanvas.height);
-            drawFruitGraphic(nctx, 40, 42, Math.min(28, f.r * 0.85), nextTier, 0, false, true);
+            drawFruitGraphic(nctx, 40, 42, Math.min(26, f.r * 0.82), nextTier, 0, false, true);
 
             mnctx.clearRect(0, 0, mNextCanvas.width, mNextCanvas.height);
             drawFruitGraphic(mnctx, 22, 23, Math.min(16, f.r * 0.62), nextTier, 0, false, false);
@@ -1485,11 +1966,10 @@
         }
 
         /* =========================================================================
-           7. GENERATORE DI LIVELLI INFINITI CON FONDO 100% COMPATTO E CATENE
+           7. GENERATORE DI LIVELLI: STRATIFICAZIONE MORBIDA + ARMATURE PROGRESSIVE
            ========================================================================= */
         function createFruitBody(x, y, tier, locked = false, lockHp = 2) {
             const f = FRUITS[tier];
-            // Massa proporzionale al volume sferico (r^3): i frutti grandi pesano molto di più dei piccoli
             const mass = Math.pow(f.r / FRUITS[0].r, 3);
             return {
                 id: nextBodyId++,
@@ -1505,59 +1985,103 @@
                 vAngle: 0,
                 locked,
                 lockHp: locked ? lockHp : 0,
+                maxLockHp: locked ? lockHp : 0,
                 scale: locked ? 1 : 0.6,
                 spawnTime: performance.now(),
-                merged: false
+                merged: false,
+                isGhost: false,
+                isBomb: false
             };
         }
 
-        // Genera una fila compatta che copre ESATTAMENTE tutta la larghezza [0, W] senza sovrapposizioni orizzontali
-        function buildFullWidthRow(lvl, maxTier, prevExisting, minTopY, favorDropTier = false) {
+        // Difficoltà progressiva garantendo sempre una quota minima di sigilli da 2 HP
+        function pickLockHpForLevel(lvl, heightProgress) {
+            if (lvl <= 1) return 2;
+
+            let w3 = Math.min(0.46, 0.18 + (lvl - 2) * 0.08);
+            let w4 = lvl >= 4  ? Math.min(0.28, 0.10 + (lvl - 4) * 0.045) : 0;
+            let w5 = lvl >= 6  ? Math.min(0.22, 0.06 + (lvl - 6) * 0.036) : 0;
+            let w6 = lvl >= 10 ? Math.min(0.16, 0.04 + (lvl - 10) * 0.028) : 0;
+
+            // Leggero bias: armature un po' meno fitte in cima, un po' più fitte verso il fondo
+            const armorBoost = heightProgress > 0.80 ? 0.72 : (heightProgress < 0.35 ? 1.12 : 1.0);
+            w3 *= armorBoost;
+            w4 *= armorBoost;
+            w5 *= armorBoost;
+            w6 *= armorBoost;
+
+            // Quota minima garantita di sigilli da 2 HP (almeno 18%, almeno 28% negli strati alti)
+            const minP2 = heightProgress > 0.80 ? 0.28 : 0.18;
+            const maxArmorShare = 1 - minP2;
+            const armorTotal = w3 + w4 + w5 + w6;
+            if (armorTotal > maxArmorShare) {
+                const scale = maxArmorShare / armorTotal;
+                w3 *= scale;
+                w4 *= scale;
+                w5 *= scale;
+                w6 *= scale;
+            }
+
+            const roll = Math.random();
+            if (roll < w6) return 6;
+            if (roll < w6 + w5) return 5;
+            if (roll < w6 + w5 + w4) return 4;
+            if (roll < w6 + w5 + w4 + w3) return 3;
+            return 2;
+        }
+
+        // Piramide morbida: evita fruttini minuscoli murati sul pavimento lasciando varietà nei livelli
+        function buildFullWidthRow(lvl, maxTier, prevExisting, minTopY, heightProgress) {
             const rowTiers = [];
             let sumDiam = 0;
-            const maxDropTier = Math.min(4, 2 + Math.floor(lvl / 3));
-            const effectiveMax = favorDropTier ? Math.min(maxTier, maxDropTier + 1) : maxTier;
 
-            // Riempie la riga da sinistra a destra evitando coppie identiche adiacenti (niente auto-wipe immediati)
-            while (W - sumDiam >= FRUITS[0].r * 2) {
+            const isBottom = heightProgress < 0.32;
+            const isMid = heightProgress >= 0.32 && heightProgress < 0.68;
+            const minBaseTier = isBottom ? Math.min(maxTier, 2) : (isMid ? 1 : 0);
+
+            while (W - sumDiam >= FRUITS[minBaseTier].r * 2) {
                 const rem = W - sumDiam;
                 const idx = rowTiers.length;
                 const prevT = idx > 0 ? rowTiers[idx - 1] : -1;
-                let t;
+                const isOuterEdge = sumDiam < 48 || rem < 92;
 
-                if (idx > 0 && Math.random() < 0.38 && prevT + 1 <= effectiveMax) {
-                    // Dispone spesso tier progressivi (es. 2 -> 4 -> 8) per vere cascate evolutive
-                    t = prevT + 1;
-                } else {
-                    const candidates = [];
-                    for (let cand = 0; cand <= effectiveMax; cand++) {
-                        if (cand !== prevT && FRUITS[cand].r * 2 <= rem) {
-                            candidates.push(cand);
-                        }
-                    }
-                    if (candidates.length > 0) {
-                        t = candidates[Math.floor(Math.random() * candidates.length)];
-                    } else {
-                        t = 0;
+                const slotMinTier = (isMid && isOuterEdge && Math.random() < 0.35) ? 0 : minBaseTier;
+                const slotMaxTier = isBottom
+                    ? maxTier
+                    : (isMid ? maxTier : Math.min(maxTier, 3 + (Math.random() < 0.3 ? 1 : 0)));
+
+                const candidates = [];
+                for (let cand = slotMinTier; cand <= slotMaxTier; cand++) {
+                    if (cand !== prevT && FRUITS[cand].r * 2 <= rem) {
+                        const weight = heightProgress >= 0.68 ? (cand <= 2 ? 3 : 1) : (isBottom && cand >= 3 ? 2 : 1);
+                        for (let w = 0; w < weight; w++) candidates.push(cand);
                     }
                 }
 
-                // Se il frutto scelto non entra nello spazio residuo, sceglie il più grande che entra
-                if (FRUITS[t].r * 2 > rem) {
-                    let fitTier = -1;
-                    for (let cand = effectiveMax; cand >= 0; cand--) {
-                        if (FRUITS[cand].r * 2 <= rem && (cand !== prevT || cand === 0)) {
-                            fitTier = cand;
-                            break;
-                        }
-                    }
-                    if (fitTier === -1) break;
-                    t = fitTier;
+                let t;
+                if (idx > 0 && Math.random() < 0.34 && prevT + 1 <= slotMaxTier && FRUITS[prevT + 1].r * 2 <= rem) {
+                    t = prevT + 1;
+                } else if (candidates.length > 0) {
+                    t = candidates[Math.floor(Math.random() * candidates.length)];
+                } else {
+                    break;
                 }
 
                 rowTiers.push(t);
                 sumDiam += FRUITS[t].r * 2;
                 if (rowTiers.length >= 14) break;
+            }
+
+            const remaining = W - sumDiam;
+            if (remaining > 48 && rowTiers.length < 14) {
+                const fallbackMin = isBottom ? 1 : 0;
+                for (let cand = maxTier; cand >= fallbackMin; cand--) {
+                    if (FRUITS[cand].r * 2 <= remaining) {
+                        rowTiers.push(cand);
+                        sumDiam += FRUITS[cand].r * 2;
+                        break;
+                    }
+                }
             }
 
             if (rowTiers.length === 0) return [];
@@ -1570,7 +2094,6 @@
             for (let i = 0; i < n - 1; i++) {
                 rawSpan += FRUITS[rowTiers[i]].r + FRUITS[rowTiers[i + 1]].r;
             }
-            // scaleFactor >= 1 garantisce zero sovrapposizioni orizzontali tra vicini dello stesso strato
             const scaleFactor = rawSpan > 0 ? Math.max(1, spanAvailable / rawSpan) : 1;
 
             const rowBodies = [];
@@ -1583,7 +2106,8 @@
                     : findRestingY(curX, r, prevExisting, minTopY);
 
                 if (y !== null) {
-                    rowBodies.push(createFruitBody(curX, y, t, true));
+                    const hp = pickLockHpForLevel(lvl, heightProgress);
+                    rowBodies.push(createFruitBody(curX, y, t, true, hp));
                 }
                 if (i < n - 1) {
                     curX += (r + FRUITS[rowTiers[i + 1]].r) * scaleFactor;
@@ -1592,7 +2116,6 @@
             return rowBodies;
         }
 
-        // Calcola la Y di appoggio esatta sopra i frutti già presenti (incastro naturale nelle valli)
         function findRestingY(x, r, existing, minTopY = DANGER_Y + 74) {
             if (x - r < -0.5 || x + r > W + 0.5) return null;
             let bestY = H - r;
@@ -1609,12 +2132,14 @@
             return bestY;
         }
 
-        // Sceglie in modo intelligente il frutto da far cadere, privilegiando i frutti bloccati esposti in superficie
         function pickSmartSpawnTier() {
-            const maxDropTier = Math.min(4, 2 + Math.floor(level / 3));
             const lockedBodies = bodies.filter(b => b.locked);
+            const endgame = lockedBodies.length > 0 && lockedBodies.length <= 4;
+            const baseMaxDropTier = Math.min(4, 2 + Math.floor(level / 3));
+            const maxDropTier = endgame
+                ? Math.min(6, Math.max(baseMaxDropTier, ...lockedBodies.map(b => b.tier)))
+                : baseMaxDropTier;
 
-            // Ordina per altezza (i più in alto / raggiungibili per primi)
             const topExposed = lockedBodies
                 .slice()
                 .sort((a, b) => (a.y - a.r) - (b.y - b.r))
@@ -1622,7 +2147,7 @@
                 .filter(b => b.tier <= maxDropTier)
                 .map(b => b.tier);
 
-            if (topExposed.length > 0 && Math.random() < 0.72) {
+            if (topExposed.length > 0 && Math.random() < (endgame ? 0.80 : 0.72)) {
                 return topExposed[Math.floor(Math.random() * topExposed.length)];
             }
 
@@ -1630,7 +2155,7 @@
                 .filter(b => b.tier <= maxDropTier)
                 .map(b => b.tier);
 
-            if (allMatchable.length > 0 && Math.random() < 0.65) {
+            if (allMatchable.length > 0 && Math.random() < (endgame ? 0.75 : 0.65)) {
                 return allMatchable[Math.floor(Math.random() * allMatchable.length)];
             }
 
@@ -1650,12 +2175,18 @@
             particles = [];
             floatingTexts = [];
             shockwaves = [];
+            energyBeams = [];
             dangerTimer = 0;
             chainCount = 0;
             maxChainInLevel = 1;
             chainTimer = 0;
             canDrop = true;
             dropCooldown = 0;
+            nudgeCooldown = 0;
+            updateShakeButton(0);
+            armedPower = null;
+            dropsSinceLastSealHit = 0;
+            mergesSinceStallTick = 0;
             state = 'PLAYING';
             aimX = W / 2;
 
@@ -1666,22 +2197,17 @@
 
             applyRandomSeason();
 
-            // Già dal Livello 1 usa almeno 4 tier bloccati (0..3) per dare varietà tattica
             const maxLockedTier = Math.min(5, 3 + Math.floor((lvl - 1) / 2));
-
-            // Soglia di altezza: già dal Livello 1 riempie >54% dell'arena (y <= 276 su 600),
-            // salendo progressivamente fino a ~66% nei livelli avanzati lasciando spazio di lancio sotto DANGER_Y
             const targetAvgTopY = Math.max(DANGER_Y + 96, 276 - Math.min(76, (lvl - 1) * 10));
             const minTopY = DANGER_Y + 72;
 
             let layerCount = 0;
             let avgTopY = H;
 
-            // Impila strati compatti da parete a parete finché la massa bloccata non supera metà campo
             while (avgTopY > targetAvgTopY && layerCount < 14) {
-                const isNearSurface = avgTopY - 60 <= targetAvgTopY;
+                const heightProgress = Math.max(0, Math.min(1, (H - avgTopY) / (H - targetAvgTopY)));
                 const snapshot = bodies.slice();
-                const layer = buildFullWidthRow(lvl, maxLockedTier, snapshot, minTopY, isNearSurface);
+                const layer = buildFullWidthRow(lvl, maxLockedTier, snapshot, minTopY, heightProgress);
 
                 if (layer.length === 0) break;
                 bodies.push(...layer);
@@ -1691,7 +2217,6 @@
             }
 
             totalLockedInLevel = bodies.length;
-            unlockedInLevel = 0;
 
             currentTier = pickSmartSpawnTier();
             nextTier = pickSmartSpawnTier();
@@ -1701,7 +2226,7 @@
         }
 
         /* =========================================================================
-           8. EFFETTI VISIVI (PARTICELLE, ONDE D'URTO, TESTI FLUTTUANTI, SHAKE)
+           8. EFFETTI VISIVI (PARTICELLE, ONDE D'URTO, ARCHI, TESTI, SHAKE)
            ========================================================================= */
         function addShake(duration, amp) {
             shakeTime = Math.max(shakeTime, duration);
@@ -1737,9 +2262,79 @@
             });
         }
 
+        function spawnBeam(x1, y1, x2, y2, color) {
+            energyBeams.push({ x1, y1, x2, y2, color, life: 0.32, maxLife: 0.32 });
+        }
+
         /* =========================================================================
-           9. MOTORE FISICO 2D + FUSIONI A CASCATA + SBLOCCO CON ONDA D'URTO
+           9. DANNO AI SIGILLI, ONDE D'URTO, BOMBA SISMICA E FRUTTO FANTASMA
            ========================================================================= */
+        function damageLockedSeal(other, dmg, srcX, srcY, opts = {}) {
+            if (!other || !other.locked || other.merged) return false;
+
+            const isResonance = !!opts.isResonance;
+            if (!isResonance) {
+                dropsSinceLastSealHit = 0;
+                mergesSinceStallTick = 0;
+            }
+
+            const prevHp = other.lockHp;
+            other.lockHp = Math.max(0, other.lockHp - dmg);
+
+            if (opts.beamColor) {
+                spawnBeam(srcX, srcY, other.x, other.y, opts.beamColor);
+            }
+
+            if (other.lockHp <= 0) {
+                other.locked = false;
+                other.lockHp = 0;
+                other.invMass = 1 / other.mass;
+                const dx = other.x - srcX;
+                const dy = other.y - srcY;
+                const d = Math.hypot(dx, dy) || 1;
+                other.vx += (dx / d) * 72;
+                other.vy += (dy / d) * 50 - 48;
+                other.scale = 0.85;
+
+                if (isResonance) {
+                    dropsSinceLastSealHit = 0;
+                    mergesSinceStallTick = 0;
+                }
+
+                audio.playShatter(Math.max(1, chainCount + 1));
+                spawnBurst(other.x, other.y, currentSeason.shatterColors, 15);
+                spawnText(other.x, other.y - other.r, opts.breakLabel || 'SBLOCCATO!', currentSeason.vars['--accent-dark'], 13);
+                addShake(0.16, 4.0);
+                return true;
+            }
+
+            other.scale = 0.90;
+            audio.playCrack(other.lockHp);
+            spawnBurst(other.x, other.y, opts.hitColors || currentSeason.shatterColors, 7);
+            const label = opts.hitLabel
+                ? opts.hitLabel
+                : (other.lockHp === 1 ? 'INCRINATO!' : (prevHp > other.lockHp ? `CREPA! (${other.lockHp})` : 'COLPITO!'));
+            const col = other.lockHp === 1 ? '#fde047' : '#e2e8f0';
+            spawnText(other.x, other.y - other.r, label, col, 11.5);
+            return false;
+        }
+
+        function checkLevelClear() {
+            const remainingLocked = bodies.filter(b => b.locked).length;
+            if (state === 'PLAYING' && remainingLocked === 0) {
+                triggerLevelClear();
+            }
+        }
+
+        function togglePower(type) {
+            if (state !== 'PLAYING' || !canDrop) return;
+            if (type === 'bomb' && comboCharge < 100) return;
+            if (type === 'ghost' && ghostCharges <= 0) return;
+            audio.unlock();
+            armedPower = (armedPower === type) ? null : type;
+            updateHUD();
+        }
+
         function dropCurrentFruit() {
             if (state !== 'PLAYING' || !canDrop) return;
             audio.unlock();
@@ -1747,15 +2342,37 @@
             const clampedX = Math.max(f.r + 4, Math.min(W - f.r - 4, aimX));
             const body = createFruitBody(clampedX, DROP_Y, currentTier, false);
             body.vy = 40;
-            bodies.push(body);
 
-            audio.playDrop();
+            if (armedPower === 'ghost' && ghostCharges > 0) {
+                body.isGhost = true;
+                body.vy = 190;
+                ghostCharges--;
+                armedPower = null;
+                audio.playDrop(true);
+                spawnBurst(clampedX, DROP_Y, ['#67e8f9', '#cffafe', '#ffffff'], 10);
+                spawnText(clampedX, DROP_Y - f.r, '👻 FANTASMA!', '#22d3ee', 13);
+            } else if (armedPower === 'bomb' && comboCharge >= 100) {
+                body.isBomb = true;
+                body.vy = 90;
+                comboCharge = 0;
+                armedPower = null;
+                audio.playDrop(false);
+                spawnBurst(clampedX, DROP_Y, ['#fbbf24', '#f97316', '#ffffff'], 10);
+                spawnText(clampedX, DROP_Y - f.r, '💣 SISMICA!', '#fb923c', 13);
+            } else {
+                audio.playDrop(false);
+            }
+
+            bodies.push(body);
+            dropsSinceLastSealHit++;
+
             canDrop = false;
             dropCooldown = 0.42;
 
             currentTier = nextTier;
             nextTier = pickSmartSpawnTier();
             drawNextPreviews();
+            updateHUD();
         }
 
         function stepPhysics(dt) {
@@ -1769,8 +2386,7 @@
 
             if (nudgeCooldown > 0) {
                 nudgeCooldown = Math.max(0, nudgeCooldown - dt);
-                const sBtn = document.getElementById('shakeBtn');
-                if (sBtn) sBtn.style.opacity = nudgeCooldown > 0 ? '0.6' : '1';
+                updateShakeButton(nudgeCooldown);
             }
 
             if (chainTimer > 0) {
@@ -1783,9 +2399,11 @@
             const subDt = dt / SUBSTEPS;
             const pendingMerges = [];
             const mergeSet = new Set();
+            const pendingBombs = [];
+            const pendingGhostHits = [];
+            const ghostHitSet = new Set();
 
             for (let s = 0; s < SUBSTEPS; s++) {
-                // Integrazione gravità e pareti
                 for (const b of bodies) {
                     if (b.scale < 1) {
                         b.scale = Math.min(1, b.scale + subDt * 6.5);
@@ -1801,7 +2419,6 @@
                     b.angle += b.vAngle * subDt;
                     b.vAngle *= 0.985;
 
-                    // Pareti laterali
                     if (b.x - b.r < 0) {
                         b.x = b.r;
                         b.vx = Math.abs(b.vx) * 0.35;
@@ -1810,9 +2427,17 @@
                         b.vx = -Math.abs(b.vx) * 0.35;
                     }
 
-                    // Pavimento
                     if (b.y + b.r > H) {
                         b.y = H - b.r;
+                        if (b.isGhost) {
+                            b.isGhost = false;
+                            spawnBurst(b.x, H - 6, ['#67e8f9', '#a5f3fc', '#ffffff'], 12);
+                            spawnText(b.x, b.y - b.r - 4, 'MATERIALIZZATO', '#67e8f9', 11);
+                        }
+                        if (b.isBomb) {
+                            b.isBomb = false;
+                            pendingBombs.push({ x: b.x, y: b.y + b.r * 0.25, sourceId: b.id });
+                        }
                         if (Math.abs(b.vy) > 40) {
                             b.vy = -b.vy * 0.22;
                         } else {
@@ -1823,7 +2448,6 @@
                     }
                 }
 
-                // Collisioni cerchio-cerchio
                 const len = bodies.length;
                 for (let i = 0; i < len; i++) {
                     const a = bodies[i];
@@ -1839,7 +2463,34 @@
                         const minDist = a.r + b.r;
 
                         if (distSq < minDist * minDist) {
-                            // Fusione se stesso tier!
+                            if (a.isGhost || b.isGhost) {
+                                const ghost = a.isGhost ? a : b;
+                                const other = a.isGhost ? b : a;
+                                if (!other.locked) {
+                                    continue;
+                                }
+                                if (ghost.tier === other.tier && !mergeSet.has(a.id) && !mergeSet.has(b.id)) {
+                                    ghost.isGhost = false;
+                                    ghost.invMass = 1 / ghost.mass;
+                                    mergeSet.add(a.id);
+                                    mergeSet.add(b.id);
+                                    pendingMerges.push([a, b]);
+                                    continue;
+                                }
+                                if (!ghostHitSet.has(ghost.id)) {
+                                    ghostHitSet.add(ghost.id);
+                                    ghost.isGhost = false;
+                                    ghost.invMass = 1 / ghost.mass;
+                                    pendingGhostHits.push({ ghost, target: other });
+                                }
+                            }
+
+                            if (a.isBomb || b.isBomb) {
+                                const bomb = a.isBomb ? a : b;
+                                bomb.isBomb = false;
+                                pendingBombs.push({ x: bomb.x, y: bomb.y, sourceId: bomb.id });
+                            }
+
                             if (a.tier === b.tier && !mergeSet.has(a.id) && !mergeSet.has(b.id)) {
                                 mergeSet.add(a.id);
                                 mergeSet.add(b.id);
@@ -1859,7 +2510,6 @@
                                 a.x -= nx * overlap;
                                 a.y -= ny * overlap;
                             } else {
-                                // Separazione posizionale proporzionale alla massa reale (r^3): il frutto piccolo cede al grande
                                 const invSum = a.invMass + b.invMass;
                                 const ratioA = a.invMass / invSum;
                                 const ratioB = b.invMass / invSum;
@@ -1868,23 +2518,18 @@
                                 b.x += nx * overlap * ratioB;
                                 b.y += ny * overlap * ratioB;
 
-                                // Scivolamento e risalita proporzionale del frutto più piccolo quando spinto/schiacciato da uno più pesante
                                 if (Math.abs(a.mass - b.mass) > Math.min(a.mass, b.mass) * 0.15) {
                                     const heavy = a.mass > b.mass ? a : b;
                                     const light = a.mass > b.mass ? b : a;
-                                    // Fattore di dominanza di peso tra 0 (uguali) e ~0.99 (es. Anguria su Ciliegia)
                                     const dominance = (heavy.mass - light.mass) / (heavy.mass + light.mass);
                                     const hx = light.x - heavy.x;
                                     const hy = light.y - heavy.y;
                                     const hny = hy / dist;
-
-                                    // Direzione laterale di fuga naturale (lontano dal centro del frutto pesante o dalla parete più vicina)
                                     const side = Math.abs(hx) > 1.2
                                         ? Math.sign(hx)
                                         : (light.x < W * 0.5 ? 1 : -1);
 
                                     if (hny > 0.12) {
-                                        // Il frutto pesante preme dall'alto: il piccolo scivola fuori di lato e tende a risalire
                                         const squeeze = Math.min(10, overlap * 1.85) * dominance;
                                         light.x += side * overlap * 0.36 * dominance;
                                         light.y -= overlap * 0.18 * dominance;
@@ -1892,7 +2537,6 @@
                                         light.vy -= squeeze * 6.2;
                                         light.vAngle += side * squeeze * 0.25;
                                     } else {
-                                        // Spinta laterale: il frutto piccolo scivola via di lato e sale sopra la curva del più grande
                                         const wedge = Math.min(8, overlap * 1.4) * dominance;
                                         light.vx += side * wedge * 5.2;
                                         light.vy -= wedge * 4.4;
@@ -1901,7 +2545,6 @@
                                 }
                             }
 
-                            // Impulso elastico morbido proporzionale alla massa reale
                             const rvx = b.vx - a.vx;
                             const rvy = b.vy - a.vy;
                             const velAlongNormal = rvx * nx + rvy * ny;
@@ -1933,11 +2576,10 @@
                     }
                 }
 
-                // Limite di velocità di sicurezza per mantenere sempre fluido lo scivolamento
                 for (const b of bodies) {
                     if (b.locked) continue;
                     const spdSq = b.vx * b.vx + b.vy * b.vy;
-                    if (spdSq > 810000) { // max 900 px/s
+                    if (spdSq > 810000) {
                         const invSpd = 900 / Math.sqrt(spdSq);
                         b.vx *= invSpd;
                         b.vy *= invSpd;
@@ -1945,16 +2587,31 @@
                 }
             }
 
+            let stateDirty = false;
             if (pendingMerges.length > 0) {
                 processMerges(pendingMerges);
+                stateDirty = true;
+            }
+            if (pendingGhostHits.length > 0) {
+                processGhostHits(pendingGhostHits);
+                stateDirty = true;
+            }
+            if (pendingBombs.length > 0) {
+                processBombs(pendingBombs);
+                stateDirty = true;
             }
 
-            // Controllo linea di pericolo (solo frutti liberi fermi/stabilizzati)
+            if (stateDirty) {
+                saveRecords();
+                updateHUD();
+                checkLevelClear();
+            }
+
             if (state === 'PLAYING') {
                 const now = performance.now();
                 let inDanger = false;
                 for (const b of bodies) {
-                    if (b.locked) continue;
+                    if (b.locked || b.isGhost) continue;
                     if (now - b.spawnTime > 1500 && (b.y - b.r) < DANGER_Y) {
                         inDanger = true;
                         break;
@@ -1977,6 +2634,70 @@
             }
         }
 
+        function processGhostHits(hits) {
+            for (const h of hits) {
+                if (!h.target || !h.target.locked || h.target.merged) continue;
+                spawnBurst(h.ghost.x, h.ghost.y, ['#22d3ee', '#cffafe', '#ffffff'], 16);
+                shockwaves.push({
+                    x: h.target.x,
+                    y: h.target.y,
+                    r: h.target.r * 0.6,
+                    maxR: h.target.r + 36,
+                    alpha: 0.9,
+                    color: '#22d3ee'
+                });
+                damageLockedSeal(h.target, 2, h.ghost.x, h.ghost.y, {
+                    beamColor: '#22d3ee',
+                    hitLabel: 'COLPO SPETTRALE -2!',
+                    breakLabel: '👻 SFONDATO!',
+                    hitColors: ['#67e8f9', '#cffafe', '#ffffff']
+                });
+            }
+        }
+
+        function processBombs(bombs) {
+            for (const bm of bombs) {
+                audio.playBombBlast();
+                addShake(0.32, 7.5);
+                spawnBurst(bm.x, bm.y, ['#fde047', '#f97316', '#ef4444', '#ffffff'], 26);
+                shockwaves.push({
+                    x: bm.x,
+                    y: bm.y,
+                    r: 14,
+                    maxR: BOMB_RADIUS,
+                    alpha: 0.95,
+                    color: '#f97316'
+                });
+                spawnText(bm.x, bm.y - 26, '💥 ONDA SISMICA!', '#fb923c', 16);
+
+                const candidates = [];
+                for (const other of bodies) {
+                    if (other.merged || other.id === bm.sourceId) continue;
+                    const dx = other.x - bm.x;
+                    const dy = other.y - bm.y;
+                    const d = Math.hypot(dx, dy);
+
+                    if (other.locked && d <= BOMB_RADIUS + other.r) {
+                        candidates.push({ body: other, d });
+                    } else if (!other.locked && d > 1 && d < BOMB_RADIUS + other.r + 45) {
+                        const weightScale = Math.pow(1 / other.mass, 0.16);
+                        const push = (1 - d / (BOMB_RADIUS + other.r + 45)) * 185 * weightScale;
+                        const upFactor = (other.y - other.r < DANGER_Y + 50) ? 0.15 : 0.7;
+                        other.vx += (dx / d) * push;
+                        other.vy += (dy / d) * push * upFactor - 45 * weightScale * upFactor;
+                    }
+                }
+
+                candidates.sort((u, v) => u.d - v.d);
+                candidates.slice(0, 4).forEach((item) => {
+                    damageLockedSeal(item.body, 1, bm.x, bm.y, {
+                        beamColor: '#fb923c',
+                        hitColors: ['#fde047', '#fb923c', '#ffffff']
+                    });
+                });
+            }
+        }
+
         function processMerges(pairs) {
             for (const [a, b] of pairs) {
                 if (a.merged || b.merged) continue;
@@ -1984,12 +2705,19 @@
                 b.merged = true;
 
                 const hadLocked = a.locked || b.locked;
-                if (a.locked) unlockedInLevel++;
-                if (b.locked) unlockedInLevel++;
+                if (hadLocked) {
+                    dropsSinceLastSealHit = 0;
+                    mergesSinceStallTick = 0;
+                }
 
                 chainCount++;
                 chainTimer = 1.45;
                 if (chainCount > maxChainInLevel) maxChainInLevel = chainCount;
+
+                if (comboCharge < 100) {
+                    const gain = 8 + (chainCount >= 3 ? 10 : (chainCount >= 2 ? 6 : 0));
+                    comboCharge = Math.min(100, comboCharge + gain);
+                }
 
                 const mx = (a.x + b.x) / 2;
                 const my = (a.y + b.y) / 2;
@@ -1998,14 +2726,18 @@
                 const clampedX = Math.max(nf.r + 2, Math.min(W - nf.r - 2, mx));
                 const clampedY = Math.min(H - nf.r - 1, my);
 
-                // Se due Angurie (tier massimo) si fondono: super esplosione bonus!
                 let mergedBody = null;
+                let createdMaxFruit = false;
+
                 if (a.tier === FRUITS.length - 1) {
+                    createdMaxFruit = true;
                     audio.playFruitMerge(FRUITS.length - 1, chainCount);
                     spawnBurst(clampedX, clampedY, [nf.c1, nf.c2, '#facc15', '#ffffff'], 28);
                     spawnText(clampedX, clampedY - 24, 'SUPER ANGURIA!', '#facc15', 19);
                 } else {
-                    // Crea e mantiene in campo il nuovo frutto evoluto
+                    if (newTier === FRUITS.length - 1) {
+                        createdMaxFruit = true;
+                    }
                     mergedBody = createFruitBody(clampedX, clampedY, newTier, false);
                     mergedBody.vx = (a.vx + b.vx) * 0.25;
                     mergedBody.vy = -55;
@@ -2016,23 +2748,28 @@
                     spawnBurst(clampedX, clampedY, [nf.c1, nf.c2, '#ffffff'], 14);
                 }
 
+                if (createdMaxFruit) {
+                    ghostCharges++;
+                    audio.playGhostUnlock();
+                    spawnBurst(clampedX, clampedY, ['#22d3ee', '#cffafe', '#ffffff', '#facc15'], 22);
+                    spawnText(clampedX, clampedY - nf.r * 0.9 - 14, '👻 FANTASMA +1!', '#22d3ee', 16);
+                }
+
                 if (hadLocked) {
                     audio.playShatter(chainCount);
                     spawnBurst(clampedX, clampedY, currentSeason.shatterColors, 16);
                 }
 
-                // Onda d'urto controllata: incrina i sigilli intatti adiacenti e sblocca quelli già incrinati
-                const unlockRadiusPad = 13;
+                const baseUnlockPad = 12 + newTier * 5;
                 shockwaves.push({
                     x: clampedX,
                     y: clampedY,
-                    r: nf.r * 0.7,
-                    maxR: nf.r + unlockRadiusPad + 16,
-                    alpha: 0.82,
+                    r: nf.r * 0.72,
+                    maxR: nf.r + baseUnlockPad,
+                    alpha: 0.88,
                     color: hadLocked ? currentSeason.shellGlow : nf.c1
                 });
 
-                // Trova i frutti bloccati davvero a contatto (massimo 3 più vicini per evitare svuotamenti istantanei)
                 const adjacentLocked = [];
                 for (const other of bodies) {
                     if ((mergedBody && other.id === mergedBody.id) || other.merged) continue;
@@ -2040,68 +2777,60 @@
                     const dy = other.y - clampedY;
                     const d = Math.hypot(dx, dy);
 
-                    if (other.locked && d <= nf.r + other.r + unlockRadiusPad) {
-                        adjacentLocked.push({ body: other, dx, dy, d });
+                    if (other.locked) {
+                        const sizeBonus = newTier > other.tier
+                            ? Math.min(24, 10 + (newTier - other.tier) * 3)
+                            : 0;
+                        const effectivePad = baseUnlockPad + sizeBonus;
+                        if (d <= nf.r + other.r + effectivePad) {
+                            adjacentLocked.push({ body: other, d, isDeep: sizeBonus > 0 && d > nf.r + other.r + baseUnlockPad });
+                        }
                         continue;
                     }
 
-                    if (!other.locked && d > 1 && d < nf.r + other.r + 58) {
-                        const weightScale = Math.pow(1 / other.mass, 0.28);
-                        const push = (1 - d / (nf.r + other.r + 58)) * 125 * weightScale;
+                    if (d > 1 && d < nf.r + other.r + 62) {
+                        const weightScale = Math.pow(1 / other.mass, 0.24);
+                        const push = (1 - d / (nf.r + other.r + 62)) * 130 * weightScale;
+                        const upFactor = (other.y - other.r < DANGER_Y + 45) ? 0.2 : 1;
                         other.vx += (dx / d) * push;
-                        other.vy += (dy / d) * push - 24 * weightScale;
+                        other.vy += (dy / d) * push * upFactor - 24 * weightScale * upFactor;
                     }
                 }
 
                 adjacentLocked.sort((u, v) => u.d - v.d);
-                const maxAffected = hadLocked ? 3 : 2;
+                const maxAffected = Math.min(7, 2 + Math.floor(newTier / 2) + ((hadLocked || chainCount >= 2) ? 1 : 0));
                 const targets = adjacentLocked.slice(0, maxAffected);
 
                 for (const item of targets) {
-                    const other = item.body;
-                    if (other.lockHp > 1) {
-                        // Primo colpo d'onda d'urto: incrina il guscio cristallino
-                        other.lockHp = 1;
-                        other.scale = 0.9;
-                        audio.playCrack();
-                        spawnBurst(other.x, other.y, currentSeason.shatterColors, 6);
-                        spawnText(other.x, other.y - other.r, 'INCRINATO!', '#fde047', 11);
-                    } else {
-                        // Secondo colpo: il guscio già incrinato si frantuma e libera il frutto!
-                        other.locked = false;
-                        other.lockHp = 0;
-                        other.invMass = 1 / other.mass;
-                        unlockedInLevel++;
-                        const dirX = item.d > 0.1 ? item.dx / item.d : (Math.random() - 0.5);
-                        const dirY = item.d > 0.1 ? item.dy / item.d : -1;
-                        other.vx += dirX * 70;
-                        other.vy += dirY * 50 - 45;
-                        other.scale = 0.85;
-
-                        audio.playShatter(chainCount + 1);
-                        spawnBurst(other.x, other.y, currentSeason.shatterColors, 14);
-                        spawnText(other.x, other.y - other.r, 'SBLOCCATO!', currentSeason.vars['--accent-dark'], 13);
-                        addShake(0.15, 3.8);
-                    }
+                    damageLockedSeal(item.body, 1, clampedX, clampedY, {
+                        beamColor: item.isDeep ? '#fde047' : null
+                    });
                 }
 
-                // Punteggio con moltiplicatore catena
                 const gained = nf.val * chainCount;
                 score += gained;
                 const label = chainCount > 1 ? `+${gained} (CATENA x${chainCount}!)` : `+${gained}`;
                 spawnText(clampedX, clampedY - nf.r * 0.6, label, chainCount > 1 ? '#facc15' : '#ffffff', chainCount > 1 ? 17 : 14);
                 addShake(Math.min(0.28, 0.08 + chainCount * 0.04), Math.min(8, 2.5 + chainCount * 1.2));
+
+                const stillLocked = bodies.filter(o => o.locked && !o.merged);
+                if (!hadLocked && targets.length === 0 && stillLocked.length > 0 && stillLocked.length <= 3 && dropsSinceLastSealHit >= STALL_DROPS_THRESHOLD) {
+                    mergesSinceStallTick++;
+                    if (mergesSinceStallTick >= 2) {
+                        mergesSinceStallTick = 0;
+                        const lowest = stillLocked.sort((u, v) => v.y - u.y)[0];
+                        damageLockedSeal(lowest, 1, clampedX, clampedY, {
+                            isResonance: true,
+                            beamColor: '#fde047',
+                            hitLabel: '✨ RISONANZA!',
+                            breakLabel: '✨ LIBERATO!',
+                            hitColors: ['#fef08a', '#facc15', '#ffffff']
+                        });
+                    }
+                }
             }
 
             bodies = bodies.filter(b => !b.merged);
-            saveRecords();
-            updateHUD();
-
-            // Controlla vittoria livello (tutti i frutti bloccati liberati)
-            const remainingLocked = bodies.filter(b => b.locked).length;
-            if (state === 'PLAYING' && remainingLocked === 0) {
-                triggerLevelClear();
-            }
         }
 
         /* =========================================================================
@@ -2110,16 +2839,17 @@
         function saveRecords() {
             if (score > bestScore) {
                 bestScore = score;
-                localStorage.setItem('fb_inf_bestScore', String(bestScore));
+                safeStorageSet('fb_inf_bestScore', bestScore);
             }
             if (level > bestLevel) {
                 bestLevel = level;
-                localStorage.setItem('fb_inf_bestLevel', String(bestLevel));
+                safeStorageSet('fb_inf_bestLevel', bestLevel);
             }
         }
 
         function triggerLevelClear() {
             state = 'LEVEL_CLEAR';
+            armedPower = null;
             const bonus = 250 * level + maxChainInLevel * 50;
             score += bonus;
             saveRecords();
@@ -2136,20 +2866,20 @@
             setTimeout(() => {
                 if (state === 'LEVEL_CLEAR') {
                     levelClearOverlay.classList.add('show');
-                    // Passaggio automatico al livello successivo dopo 2.6 secondi
                     autoNextTimeout = setTimeout(() => {
                         if (state === 'LEVEL_CLEAR') {
                             level++;
                             saveRecords();
                             generateLevel(level);
                         }
-                    }, 2600);
+                    }, 3000);
                 }
             }, 520);
         }
 
         function triggerGameOver() {
             state = 'GAME_OVER';
+            armedPower = null;
             const isRecord = score >= bestScore && score > 0;
             saveRecords();
             updateHUD();
@@ -2166,11 +2896,19 @@
             audio.unlock();
             level = 1;
             score = 0;
+            comboCharge = 0;
+            ghostCharges = 0;
+            armedPower = null;
             generateLevel(1);
         }
 
         function updateHUD() {
-            const remainingLocked = bodies.filter(b => b.locked).length;
+            const lockedBodies = bodies.filter(b => b.locked);
+            const remainingLocked = lockedBodies.length;
+            const armoredCount = lockedBodies.filter(b => b.lockHp >= 3).length;
+            const doneCount = Math.max(0, totalLockedInLevel - remainingLocked);
+            const pct = totalLockedInLevel > 0 ? Math.min(100, Math.round((doneCount / totalLockedInLevel) * 100)) : 0;
+
             const lockTxt = `🔒 ${remainingLocked}`;
             const scoreTxt = score.toLocaleString('it-IT');
 
@@ -2180,20 +2918,70 @@
             document.getElementById('dScore').textContent = scoreTxt;
             document.getElementById('dBestScore').textContent = bestScore.toLocaleString('it-IT');
             document.getElementById('dBestLevel').textContent = String(bestLevel);
+            document.getElementById('dProgressText').textContent = `Liberati: ${doneCount}/${totalLockedInLevel}`;
+            document.getElementById('dArmorText').textContent = `Corazzati: ${armoredCount}`;
+            document.getElementById('dProgressFill').style.width = `${pct}%`;
 
             document.getElementById('mLevel').textContent = String(level);
             document.getElementById('mLocks').textContent = lockTxt;
             document.getElementById('mScore').textContent = scoreTxt;
+            document.getElementById('mProgressFill').style.width = `${pct}%`;
+
+            const stallActive = state === 'PLAYING' && remainingLocked > 0 && remainingLocked <= 3 && dropsSinceLastSealHit >= STALL_DROPS_THRESHOLD;
+            stallPill.classList.toggle('show', stallActive);
+
+            const bombReady = comboCharge >= 100;
+            const bombArmed = armedPower === 'bomb';
+            const dBombBtn = document.getElementById('dBombBtn');
+            const mBombBtn = document.getElementById('mBombBtn');
+            dBombBtn.disabled = !bombReady;
+            mBombBtn.disabled = !bombReady;
+            dBombBtn.classList.toggle('ready-bomb', bombReady);
+            mBombBtn.classList.toggle('ready-bomb', bombReady);
+            dBombBtn.classList.toggle('armed', bombArmed);
+            mBombBtn.classList.toggle('armed', bombArmed);
+            document.getElementById('dBombFill').style.width = `${comboCharge}%`;
+            document.getElementById('dBombBadge').textContent = bombArmed ? 'ARMATA!' : (bombReady ? 'PRONTA!' : `${comboCharge}%`);
+            document.getElementById('mBombText').textContent = bombArmed ? 'ON' : (bombReady ? 'OK' : `${comboCharge}%`);
+
+            const ghostReady = ghostCharges > 0;
+            const ghostArmed = armedPower === 'ghost';
+            const dGhostBtn = document.getElementById('dGhostBtn');
+            const mGhostBtn = document.getElementById('mGhostBtn');
+            dGhostBtn.disabled = !ghostReady;
+            mGhostBtn.disabled = !ghostReady;
+            dGhostBtn.classList.toggle('ready-ghost', ghostReady);
+            mGhostBtn.classList.toggle('ready-ghost', ghostReady);
+            dGhostBtn.classList.toggle('armed', ghostArmed);
+            mGhostBtn.classList.toggle('armed', ghostArmed);
+            document.getElementById('dGhostBadge').textContent = ghostArmed ? 'ARMATO!' : `x${ghostCharges}`;
+            document.getElementById('mGhostText').textContent = ghostArmed ? 'ON' : String(ghostCharges);
         }
 
         /* =========================================================================
            11. RENDERING ARENA DI GIOCO E LOOP PRINCIPALE
            ========================================================================= */
+        function computeDropPreviewY(clampedX, r, onlyLocked) {
+            let hitY = H - r;
+            for (const b of bodies) {
+                if (onlyLocked && !b.locked) continue;
+                const dx = Math.abs(clampedX - b.x);
+                const minDist = r + b.r;
+                if (dx < minDist) {
+                    const dy = Math.sqrt(Math.max(0, minDist * minDist - dx * dx));
+                    const candY = b.y - dy;
+                    if (candY > DROP_Y && candY < hitY) {
+                        hitY = candY;
+                    }
+                }
+            }
+            return hitY;
+        }
+
         function renderGame(dt) {
             gctx.clearRect(0, 0, W, H);
             gctx.save();
 
-            // Screen shake
             if (shakeTime > 0) {
                 shakeTime = Math.max(0, shakeTime - dt);
                 const sx = (Math.random() - 0.5) * shakeAmp * 2;
@@ -2201,7 +2989,6 @@
                 gctx.translate(sx, sy);
             }
 
-            // Linea di pericolo tratteggiata
             gctx.save();
             gctx.beginPath();
             gctx.setLineDash([8, 6]);
@@ -2212,32 +2999,56 @@
             gctx.stroke();
             gctx.restore();
 
-            // Barra progresso pericolo
             if (dangerTimer > 0) {
                 const ratio = Math.min(1, dangerTimer / DANGER_LIMIT);
                 gctx.fillStyle = 'rgba(239, 68, 68, 0.28)';
                 gctx.fillRect(0, 0, W * ratio, 6);
             }
 
-            // Linea di mira e frutto pronto al lancio
             if (state === 'PLAYING' && canDrop) {
                 const f = FRUITS[currentTier];
                 const clampedX = Math.max(f.r + 4, Math.min(W - f.r - 4, aimX));
+                const ghostArmed = armedPower === 'ghost';
+                const bombArmed = armedPower === 'bomb';
+                const targetY = (ghostArmed || bombArmed)
+                    ? computeDropPreviewY(clampedX, f.r, ghostArmed)
+                    : H;
 
                 gctx.save();
                 gctx.beginPath();
-                gctx.setLineDash([4, 6]);
+                gctx.setLineDash(ghostArmed ? [6, 5] : [4, 6]);
                 gctx.moveTo(clampedX, DROP_Y + f.r);
-                gctx.lineTo(clampedX, H);
-                gctx.strokeStyle = 'rgba(100, 116, 139, 0.38)';
-                gctx.lineWidth = 2;
+                gctx.lineTo(clampedX, targetY);
+                gctx.strokeStyle = ghostArmed
+                    ? 'rgba(6, 182, 212, 0.85)'
+                    : (bombArmed ? 'rgba(234, 88, 12, 0.78)' : 'rgba(100, 116, 139, 0.38)');
+                gctx.lineWidth = (ghostArmed || bombArmed) ? 2.8 : 2;
                 gctx.stroke();
+
+                if (bombArmed) {
+                    gctx.beginPath();
+                    gctx.arc(clampedX, targetY, BOMB_RADIUS, 0, Math.PI * 2);
+                    gctx.fillStyle = 'rgba(249, 115, 22, 0.08)';
+                    gctx.fill();
+                    gctx.strokeStyle = 'rgba(249, 115, 22, 0.35)';
+                    gctx.setLineDash([5, 5]);
+                    gctx.lineWidth = 1.6;
+                    gctx.stroke();
+                } else if (ghostArmed) {
+                    gctx.beginPath();
+                    gctx.arc(clampedX, targetY, f.r, 0, Math.PI * 2);
+                    gctx.strokeStyle = 'rgba(6, 182, 212, 0.55)';
+                    gctx.lineWidth = 2;
+                    gctx.stroke();
+                }
                 gctx.restore();
 
-                drawFruitGraphic(gctx, clampedX, DROP_Y, f.r, currentTier, 0, false, true);
+                drawFruitGraphic(gctx, clampedX, DROP_Y, f.r, currentTier, 0, false, true, 0, 0, {
+                    isGhost: ghostArmed,
+                    isBomb: bombArmed
+                });
             }
 
-            // Onde d'urto
             for (let i = shockwaves.length - 1; i >= 0; i--) {
                 const sw = shockwaves[i];
                 sw.r += (sw.maxR - sw.r) * Math.min(1, dt * 11);
@@ -2256,16 +3067,40 @@
                 gctx.restore();
             }
 
-            // Disegno di tutti i frutti
+            for (let i = energyBeams.length - 1; i >= 0; i--) {
+                const bm = energyBeams[i];
+                bm.life -= dt;
+                if (bm.life <= 0) {
+                    energyBeams.splice(i, 1);
+                    continue;
+                }
+                gctx.save();
+                gctx.globalAlpha = Math.max(0, bm.life / bm.maxLife);
+                gctx.strokeStyle = bm.color;
+                gctx.lineWidth = 3.5;
+                gctx.beginPath();
+                gctx.moveTo(bm.x1, bm.y1);
+                gctx.lineTo(bm.x2, bm.y2);
+                gctx.stroke();
+                gctx.restore();
+            }
+
+            const highlightTier = (state === 'PLAYING' && armedPower === 'ghost') ? currentTier : -1;
             for (const b of bodies) {
                 gctx.save();
                 gctx.translate(b.x, b.y);
                 gctx.scale(b.scale, b.scale);
-                drawFruitGraphic(gctx, 0, 0, b.r, b.tier, b.angle, b.locked, true, b.lockHp);
+                drawFruitGraphic(
+                    gctx, 0, 0, b.r, b.tier, b.angle, b.locked, true, b.lockHp, b.maxLockHp,
+                    {
+                        isGhost: b.isGhost,
+                        isBomb: b.isBomb,
+                        isTargetHighlight: (highlightTier !== -1 && b.locked && b.tier === highlightTier)
+                    }
+                );
                 gctx.restore();
             }
 
-            // Particelle esplosione / cristalli
             for (let i = particles.length - 1; i >= 0; i--) {
                 const p = particles[i];
                 p.life -= dt;
@@ -2285,7 +3120,6 @@
                 gctx.restore();
             }
 
-            // Testi fluttuanti (+punti, SBLOCCATO!, CATENA!)
             for (let i = floatingTexts.length - 1; i >= 0; i--) {
                 const ft = floatingTexts[i];
                 ft.life -= dt;
@@ -2324,36 +3158,39 @@
         }
 
         /* =========================================================================
-           12. EVENTI INPUT (MOUSE, TOUCH, GIROSCOPIO/SCOSSA E PULSANTI UI)
+           12. EVENTI INPUT (MOUSE, TOUCH, GIROSCOPIO/SCOSSA, TASTIERA E PULSANTI)
            ========================================================================= */
-        // Applica una leggera spinta fisica ai frutti liberi quando si scuote il telefono o si preme 📳
         function triggerFruitNudge(dirX = 0) {
             if (state !== 'PLAYING' || nudgeCooldown > 0) return;
-            const freeFruits = bodies.filter(b => !b.locked);
+            const freeFruits = bodies.filter(b => !b.locked && !b.isGhost);
             if (freeFruits.length === 0) return;
 
             audio.unlock();
-            nudgeCooldown = 1.6;
-            const sBtn = document.getElementById('shakeBtn');
-            if (sBtn) sBtn.style.opacity = '0.6';
+            nudgeCooldown = NUDGE_COOLDOWN_TIME;
+            updateShakeButton(nudgeCooldown);
+
+            const remainingLocked = bodies.filter(b => b.locked).length;
+            const endgameBoost = remainingLocked <= 4 ? 1.22 : 1.0;
 
             for (const b of freeFruits) {
-                // I frutti più leggeri si muovono e saltellano di più rispetto a quelli pesanti
-                const mobility = Math.pow(1 / b.mass, 0.26);
+                const mobility = Math.pow(1 / b.mass, 0.13) * endgameBoost;
                 const randX = dirX !== 0
-                    ? dirX * (70 + Math.random() * 60) * mobility
-                    : (Math.random() - 0.5) * 155 * mobility;
+                    ? dirX * (85 + Math.random() * 65) * mobility
+                    : (Math.random() - 0.5) * 180 * mobility;
+
+                const nearTop = (b.y - b.r) < DANGER_Y + 48;
+                const upLift = nearTop ? 18 : (85 + Math.random() * 48) * mobility;
+
                 b.vx += randX;
-                b.vy -= (60 + Math.random() * 60) * mobility;
-                b.vAngle += (Math.random() - 0.5) * 4.8 * mobility;
+                b.vy -= upLift;
+                b.vAngle += (Math.random() - 0.5) * 4.5 * mobility;
             }
 
             audio.playNudge();
-            addShake(0.22, 5);
-            spawnText(W / 2, DANGER_Y + 26, '📳 SCOSSA!', currentSeason.vars['--accent-dark'], 16);
+            addShake(0.24, 5.5);
+            spawnText(W / 2, DANGER_Y + 26, endgameBoost > 1 ? '📳 SCOSSA FORTE!' : '📳 SCOSSA!', currentSeason.vars['--accent-dark'], 16);
         }
 
-        // Rilevamento scossa tramite accelerometro/giroscopio del telefono
         function handleDeviceMotion(e) {
             if (state !== 'PLAYING' || nudgeCooldown > 0) return;
             const acc = e.accelerationIncludingGravity || e.acceleration;
@@ -2369,7 +3206,6 @@
                 const dz = z - lastAccel.z;
                 const delta = Math.sqrt(dx * dx + dy * dy + dz * dz);
 
-                // Soglia calibrata per reagire a una scossa decisa senza attivarsi inclinando il telefono
                 if (delta > 15) {
                     const dirX = Math.abs(dx) > 2 ? Math.sign(dx) : 0;
                     triggerFruitNudge(dirX);
@@ -2391,14 +3227,12 @@
             try {
                 if (typeof DeviceMotionEvent !== 'undefined' && typeof DeviceMotionEvent.requestPermission === 'function') {
                     const res = await DeviceMotionEvent.requestPermission();
-                    if (res === 'granted') {
-                        attachMotionListener();
-                    }
+                    if (res === 'granted') attachMotionListener();
                 } else {
                     attachMotionListener();
                 }
             } catch (err) {
-                // Continua comunque permettendo la scossa manuale tramite pulsante
+                // Scossa manuale sempre disponibile
             }
             triggerFruitNudge(0);
         }
@@ -2431,7 +3265,6 @@
             }
         });
 
-        // Supporto tastiera opzionale (Frecce + Spazio)
         window.addEventListener('keydown', (e) => {
             if (state !== 'PLAYING') return;
             if (e.key === 'ArrowLeft') {
@@ -2443,10 +3276,18 @@
                 dropCurrentFruit();
             } else if (e.key === 's' || e.key === 'S') {
                 triggerFruitNudge(0);
+            } else if (e.key === 'b' || e.key === 'B') {
+                togglePower('bomb');
+            } else if (e.key === 'g' || e.key === 'G') {
+                togglePower('ghost');
             }
         });
 
         document.getElementById('shakeBtn').addEventListener('click', requestMotionAndNudge);
+        document.getElementById('dBombBtn').addEventListener('click', () => togglePower('bomb'));
+        document.getElementById('mBombBtn').addEventListener('click', () => togglePower('bomb'));
+        document.getElementById('dGhostBtn').addEventListener('click', () => togglePower('ghost'));
+        document.getElementById('mGhostBtn').addEventListener('click', () => togglePower('ghost'));
 
         document.getElementById('soundBtn').addEventListener('click', () => {
             const on = audio.toggle();
@@ -2481,7 +3322,6 @@
             resizeCanvases();
             buildEvolutionGuides();
             generateLevel(1);
-            // Sui dispositivi Android/browser che non richiedono permesso esplicito attiva subito il sensore
             if (typeof DeviceMotionEvent !== 'undefined' && typeof DeviceMotionEvent.requestPermission !== 'function') {
                 attachMotionListener();
             }
